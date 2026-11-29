@@ -313,6 +313,9 @@ for (const engine of [chromium, webkit]) {
     await expect(page.locator("#browser-model-status")).toContainText(
       "conexión",
     );
+    // The error appears before readiness refresh finishes. Wait for the
+    // download handler to settle before navigating away from this page.
+    await expect(page.locator("#browser-model-next")).toBeEnabled();
     assert.ok(voiceHeaders);
     assert.equal(voiceHeaders.cookie, undefined);
     await page.keyboard.press("Escape");
