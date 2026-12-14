@@ -18,10 +18,18 @@ try {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(
     await page.locator("#title").inputValue(),
-    "ALONE AGAIN (NATURALLY)",
+    "Alone Again (naturally)",
   );
   assert.equal(
     await page.locator("#artist").inputValue(),
+    "Gilbert O’sullivan",
+  );
+  assert.equal(
+    await page.locator(".sheet-header h1").textContent(),
+    "ALONE AGAIN (NATURALLY)",
+  );
+  assert.equal(
+    await page.locator(".sheet-header p").textContent(),
     "GILBERT O’SULLIVAN",
   );
   assert.equal(await page.locator("#capo").inputValue(), "2");

@@ -7,7 +7,9 @@ module.exports = {
   appId: "com.chordleaf.desktop",
   productName: "Chordleaf",
   directories: { app: "artifacts/desktop/app", output: "release-desktop" },
-  files: ["**/*", "!desktop/builder.cjs"],
+  // Vite bundles the renderer. The staged main process uses only Electron
+  // and Node built-ins, so never collect the root web dependencies.
+  files: ["**/*", "!desktop/builder.cjs", "!node_modules/**"],
   asar: true,
   npmRebuild: false,
   electronFuses: release
@@ -22,7 +24,7 @@ module.exports = {
       }
     : undefined,
   forceCodeSigning: release,
-  electronVersion: "44.4.5",
+  electronVersion: require("../package.json").devDependencies.electron,
   extraResources: [
     {
       from: "artifacts/desktop/audio-languages.json",

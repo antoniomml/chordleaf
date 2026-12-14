@@ -1,6 +1,6 @@
 # Distribución de escritorio: audio local
 
-El candidato de escritorio es **Chordleaf 1.2.1 para Mac con Apple Silicon**, con macOS 15 o posterior y 16 GB de memoria recomendados. Es una beta del importador: las letras, armonías y tiempos deben revisarse. Windows, Linux e Intel no están empaquetados en esta versión.
+El candidato de escritorio es **Chordleaf 1.7.0 para Mac con Apple Silicon**, con macOS 15 o posterior y 16 GB de memoria recomendados. Es una beta del importador: las letras, armonías y tiempos deben revisarse. Windows, Linux e Intel no están empaquetados en esta versión.
 
 ## Qué recibe el usuario
 

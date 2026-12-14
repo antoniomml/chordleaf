@@ -9,7 +9,14 @@ allowBuilds:
 # Use Electron's Fetch-based downloader instead of the vulnerable legacy cache
 # chain (GHSA-ch52-4w7c-c8xp). Requires the project's Node.js 24 environment.
 overrides:
-  "app-builder-lib@26.15.3>@electron/get": 5.1.0
-  # argparse 2 retains the legacy aliases used by Mammoth's CLI and removes
-  # its vulnerable sprintf-js dependency (GHSA-hp3w-g68c-fv3c).
-  "mammoth@1.13.0>argparse": 2.0.1
+  "app-builder-lib@26.18.0>@electron/get": 5.1.0
+  # The only desktop target is macOS. Omit the unused Windows installer peer
+  # and its legacy temp -> rimraf -> glob chain.
+  "app-builder-lib@26.18.0>electron-builder-squirrel-windows": "-"
+  # ASAR 4 uses the promise-based glob API. Forcing glob 14 on ASAR 3
+  # would break its callback-based file discovery.
+  "@electron/asar@3": 4.3.4
+  "minimatch@>=7 <11.0.8": 11.0.13
+  "tar@7": 8.1.8
+  # Whisper shares the app's wasmPaths. Keep its JS bindings and WASM in sync.
+  "@huggingface/transformers@4.3.2>onnxruntime-web": 1.31.1

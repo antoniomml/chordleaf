@@ -276,6 +276,9 @@ export function parseWebSong(html, sourceUrl, contentType = "text/html") {
           el.textContent = `[${value}]`;
       }
       text = preText(pre, { ignoreEmptyDivs: laCuerda });
+      // Cifra Club prefixes rows with zero-width spaces. They have no
+      // printed width but prevent chord-row recognition and shift anchors.
+      if (provider === "cifraclub") text = text.replace(/\u200b/g, "");
       if (laCuerda) text = laCuerdaNotation(text);
       if (provider === "tusacordes") text = tusAcordesNotation(text);
       if (provider === "acordescc") text = laCuerdaNotation(text);

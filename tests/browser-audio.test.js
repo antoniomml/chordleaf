@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -233,4 +234,13 @@ test("missing speech timestamps preserve valid anchors and mark repaired words a
       chords: [],
     });
   }
+});
+
+test("Transformers and the audio worker resolve the same ONNX runtime", () => {
+  const app = createRequire(import.meta.url);
+  const transformers = createRequire(app.resolve("@huggingface/transformers"));
+  assert.equal(
+    transformers.resolve("onnxruntime-web/webgpu"),
+    app.resolve("onnxruntime-web/webgpu"),
+  );
 });

@@ -41,22 +41,22 @@
     "test:desktop": "node scripts/desktop/test.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "4.3.0",
-    "docx": "^9.10.0",
-    "dompurify": "^3.5.0",
+    "@huggingface/transformers": "4.3.2",
+    "docx": "^9.16.2",
+    "dompurify": "^3.5.1",
     "fft.js": "4.0.4",
     "jspdf": "^4.2.1",
-    "mammoth": "^1.13.0",
-    "onnxruntime-web": "1.31.0-dev.20260918-bc8e7ed75",
-    "pdfjs-dist": "^6.4.299"
+    "mammoth": "^1.13.1",
+    "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
-    "axe-core": "^4.14.0",
-    "electron": "44.11.6",
-    "electron-builder": "26.15.3",
-    "prettier": "^3.9.9",
-    "vite": "^8.3.3"
+    "@playwright/test": "^1.66.0",
+    "axe-core": "^4.14.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": "24.x"

@@ -38,7 +38,7 @@ try {
         .split("\n")
         .map((s) => s.trim().replace(/\s+/g, " "))
         .filter(Boolean);
-    const expectedLyrics = clean(source.textContent);
+    const expectedLyrics = clean(source.textContent.replace(/\u200b/g, ""));
     const actualLyrics = clean(lines.map((l) => l.lyric || "").join("\n"));
     return {
       expectedCount: expected.length,

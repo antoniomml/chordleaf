@@ -68,6 +68,11 @@ try {
     "<title>Prueba - Artista - Cifra Club</title><h1>Prueba</h1><a><h2>Artista</h2></a><pre data-chord-content><div>[Intro] <b>C</b>  <b>G</b>\n\n<b>C</b>     <b>G</b>\nLuz del día</div></pre>",
     "https://www.cifraclub.com/artista/prueba/",
   );
+  const invisiblePrefixes = await parseThroughUI(
+    "<pre>\u200b<b>C</b>     <b>G</b>\n\u200bLuz del día</pre>",
+    "https://www.cifraclub.com/artista/visible/",
+  );
+  assert.equal(invisiblePrefixes.text, "[C]Luz de[G]l día");
   const paragraphs = await parseThroughUI(
     "<pre>C\nUna línea\n<p></p>G\nOtra línea</pre>",
     "https://www.cifraclub.com/artista/parrafos/",
