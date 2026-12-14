@@ -1,5 +1,5 @@
 # Optional Apple Silicon transcription backend, tested alongside the base runtime.
 mlx-audio==0.6.10
 mlx==0.32.5
-transformers==5.27.0
+transformers==5.27.1
 huggingface-hub==2.7.0
