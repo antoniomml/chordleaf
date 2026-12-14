@@ -12,7 +12,7 @@ try {
   await page.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
   await page.locator("#empty-new").click();
   await page.locator("#blank").click();
-  await page.locator("#title").fill("Prueba de UX");
+  await page.locator("#edit-title").fill("Prueba de UX");
   await page.waitForTimeout(500);
   await page.locator('.rail [data-desktop-view="edit"]').click();
 

@@ -58,7 +58,9 @@ export function setupRecentProjects({
         render();
       };
     }
-    $("#export").disabled = !hasSong() && !entries.length;
+    const unavailable = !hasSong() && !entries.length;
+    $(".export-wrap").hidden = unavailable;
+    $("#export").disabled = unavailable;
   }
   function requestRemoval(button) {
     const id = button.dataset.recentRemove;

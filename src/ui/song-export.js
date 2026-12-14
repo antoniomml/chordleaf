@@ -14,7 +14,8 @@ export function setupSongExport({
   toast,
 }) {
   const $ = (selector) => document.querySelector(selector);
-  let busy = false;
+  let busy = false,
+    reminded = false;
   function setBusy(value, type) {
     busy = value;
     $("#export-progress").hidden = !value;
@@ -82,7 +83,14 @@ export function setupSongExport({
         setBusy(true, b.dataset.export);
         try {
           await exportSong(structuredClone(s), b.dataset.export);
-          toast(t("Documento descargado."));
+          if (!reminded && $("[data-backup-date]").hidden) {
+            reminded = true;
+            toast(
+              t(
+                "Documento descargado. Para conservar tus arreglos, descarga una copia desde Exportar.",
+              ),
+            );
+          } else toast(t("Documento descargado."));
         } catch (e) {
           toast(
             t(

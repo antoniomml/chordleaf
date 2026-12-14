@@ -12,6 +12,11 @@ try {
     await page.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
     await page.locator("#empty-new").click();
     await page.locator("#blank").click();
+    await page
+      .locator(
+        '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+      )
+      .click();
     assert.equal(await page.locator("#showBrand").isVisible(), false);
     await page.locator(".more-document-options summary").click();
 
@@ -113,6 +118,11 @@ try {
         await page.locator('.rail [data-desktop-view="identify"]').click();
         await page.locator("#new").click();
         await page.locator("#blank").click();
+        await page
+          .locator(
+            '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+          )
+          .click();
         assert.equal(
           await page
             .locator('.rail [data-desktop-view="document"]')

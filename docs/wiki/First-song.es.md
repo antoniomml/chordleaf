@@ -6,7 +6,7 @@ Vamos a crear una canción corta, colocar sus acordes y descargar una hoja para 
 
 ## 1. Abre una canción
 
-Pulsa **Nueva canción → Empezar de cero**. Escribe **Mi primera canción** en el título y, si quieres, tu nombre en artista. Si la interfaz aparece en inglés, abre el menú de idioma de la barra superior y elige **Español**.
+Pulsa **Nueva canción → Empezar de cero**. Se abre **Letra**. Escribe **Mi primera canción** en el título opcional. Puedes añadir tu nombre en **Configuración → Artista**. Si la interfaz aparece en inglés, abre el menú de idioma de la barra superior y elige **Español**.
 
 ![Menú Nueva canción: Empezar de cero abre una hoja en blanco](https://raw.githubusercontent.com/antoniomml/chordleaf/main/docs/images/first-song-new-es.png)
 
@@ -14,7 +14,7 @@ Pulsa **Nueva canción → Empezar de cero**. Escribe **Mi primera canción** en
 
 ## 2. Escribe la letra con acordes
 
-Abre **Letra** en la barra lateral del ordenador o en la navegación inferior del móvil. Pega estas cuatro líneas en el editor:
+En **Letra**, pega estas cuatro líneas en el editor. Si cambiaste de vista, encontrarás **Letra** en la barra lateral del ordenador o en la barra inferior del móvil.
 
 ```text
 [G]Hay un lugar al [D]otro lado
@@ -31,7 +31,7 @@ Los acordes entre corchetes aparecen sobre la letra en la hoja. Pon el acorde ju
 
 Pulsa **Alinear**, junto al editor de letra. En el móvil se abre la hoja para trabajar sobre ella. Selecciona un acorde y arrástralo a la letra donde debe sonar; las flechas de sus controles lo mueven letra a letra. Pulsa el nombre del acorde en esos controles para cambiarlo. **Listo** termina la alineación.
 
-Para corregir palabras directamente sobre la hoja, activa el lápiz de la vista previa y pulsa un verso. En el móvil se abre un editor que cabe en la pantalla: **Listo** confirma, **Cancelar** restaura el verso y la tecla de retorno añade un salto de línea. Con teclado físico, **Ctrl/Cmd + Enter** también confirma y **Escape** cancela. En el ordenador, **Enter** confirma y **Mayús + Enter** añade un salto. También puedes seguir editando el texto completo desde **Letra**. En Safari horizontal, desliza hacia arriba sobre la barra superior para ocultar las barras del navegador antes de escribir. La vista compacta deja el campo y **Listo** accesibles. Si Safari no deja espacio, se cierra el teclado con una indicación y se conserva lo escrito; en vertical hay más espacio.
+Para corregir palabras directamente sobre la hoja, pulsa **Editar hoja** en la vista previa y pulsa un verso. En el móvil se abre un editor que cabe en la pantalla: **Listo** confirma, **Cancelar** restaura el verso y la tecla de retorno añade un salto de línea. Con teclado físico, **Ctrl/Cmd + Enter** también confirma y **Escape** cancela. En el ordenador, **Enter** confirma y **Mayús + Enter** añade un salto. También puedes seguir editando el texto completo desde **Letra**. En Safari horizontal, desliza hacia arriba sobre la barra superior para ocultar las barras del navegador antes de escribir. La vista compacta deja el campo y **Listo** accesibles. Si Safari no deja espacio, se cierra el teclado con una indicación y se conserva lo escrito; en vertical hay más espacio.
 
 ## 4. Prepara la hoja para tocar
 

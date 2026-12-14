@@ -9,6 +9,11 @@ try {
   await page.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
   await page.locator("#empty-new").click();
   await page.locator("#blank").click();
+  await page
+    .locator(
+      '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+    )
+    .click();
   await page.locator("#title").fill("Pasaje instrumental");
   await page.locator("#artist").fill("Prueba de maquetación");
   await page.locator('.rail [data-desktop-view="edit"]').click();

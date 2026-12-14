@@ -147,7 +147,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
     importScreen("text");
     $("#new-heading").textContent = t("Abrir proyecto editable.");
     $("#new-description").textContent = t(
-      "Selecciona el archivo .chordleaf.json de una canción guardada.",
+      "Selecciona un proyecto o una copia completa en formato JSON.",
     );
     $("#choose-file").textContent = t("Seleccionar proyecto");
     $("#file").accept = ".chordleaf.json,.json";
@@ -156,6 +156,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
   $("#choose-file").onclick = () => $("#file").click();
   $("#web").onclick = () => importScreen("web");
   const localWebImport = setupLocalWebImport({
+    parseText: (text) => importText(text, ""),
     onChange() {
       importController?.abort();
       importGeneration++;
@@ -163,7 +164,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
       $("#web-submit").disabled = false;
       $("#web-submit").textContent = t("Importar canción");
     },
-    async onImport(read) {
+    async onImport(read, edit = false) {
       importController?.abort();
       importController = new AbortController();
       const signal = importController.signal;
@@ -175,7 +176,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
         const data = await read(signal);
         signal.throwIfAborted();
         if (generation !== importGeneration || !$("#new-dialog").open) return;
-        await acceptImport(data);
+        await acceptImport(data, { edit });
       } catch (error) {
         if (generation === importGeneration && $("#new-dialog").open)
           importError(error);
@@ -188,7 +189,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
     importController?.abort();
     importController = new AbortController();
     const generation = ++importGeneration;
-    localWebImport.reset();
+    localWebImport.reset({ keepText: true });
     $("#import-error").hidden = true;
     $("#web-submit").disabled = true;
     $("#web-submit").textContent = t("Importando…");
@@ -205,7 +206,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
           importError(
             new Error(
               t(
-                "La web bloquea la descarga (403). Próximamente podrás importarla con la extensión de navegador de Chordleaf.",
+                "El sitio bloqueó la descarga (403). Pega el texto o abre el HTML guardado.",
               ),
             ),
           );

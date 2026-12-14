@@ -13,11 +13,11 @@ try {
   assert.deepEqual(
     await page.locator("#new-dialog .choice strong").allTextContents(),
     [
-      "Importar desde una web",
-      "Abrir documento",
-      "Pegar del portapapeles",
-      "Importar audio Beta",
       "Empezar de cero",
+      "Pegar del portapapeles",
+      "Abrir documento",
+      "Importar desde una web",
+      "Importar audio Beta",
       "Abrir proyecto editable",
     ],
   );

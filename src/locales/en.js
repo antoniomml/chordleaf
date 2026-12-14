@@ -1,5 +1,28 @@
 // Spanish source copy -> English UI copy. Song content is never translated.
 export default {
+  "Editar ejemplo": "Edit example",
+  "Escribe la letra y añade acordes": "Write lyrics and add chords",
+  "Desde un enlace compatible": "From a supported link",
+  "Desde una grabación": "From a recording",
+  "Canción o copia de seguridad · JSON": "Song or workspace backup · JSON",
+  "Para compartir": "Share or print",
+  "Para seguir editando": "Keep editing",
+  "Solo esta canción · JSON": "This song only · JSON",
+  "Descargar copia completa": "Back up all songs",
+  "Última copia solicitada": "Last backup requested",
+  "Título (opcional)": "Title (optional)",
+  "[Am]Escribe o pega la letra aquí…": "[Am]Write or paste lyrics here…",
+  "Editar hoja": "Edit sheet",
+  Terminar: "Done",
+  "Pega la letra y los acordes": "Paste lyrics and chords",
+  "Usar texto": "Use text",
+  "Abrir HTML": "Open HTML",
+  "El sitio bloqueó la descarga (403). Pega el texto o abre el HTML guardado.":
+    "The site blocked the download (403). Paste the text or open a saved HTML file.",
+  "Documento descargado. Para conservar tus arreglos, descarga una copia desde Exportar.":
+    "Document downloaded. To keep your arrangements, download a backup from Export.",
+  "Selecciona un proyecto o una copia completa en formato JSON.":
+    "Select a song project or a full workspace backup in JSON format.",
   "Nuevo acorde": "New chord",
   "El portapapeles no contiene una fila de acordes.":
     "The clipboard does not contain a chord row.",
@@ -396,8 +419,7 @@ export default {
   "¿Tienes la página guardada?": "Have a saved copy of the page?",
   "Puedes abrir el archivo HTML de la canción guardado desde tu navegador. Se procesa en tu dispositivo, sin subirlo al servidor.":
     "You can open the song’s HTML file saved from your browser. It is processed on your device without uploading it.",
-  "La web bloquea la descarga (403). Próximamente podrás importarla con la extensión de navegador de Chordleaf.":
-    "The website blocks the download (403). Coming soon: import it with the Chordleaf browser extension.",
+
   "Abrir página guardada · HTML": "Open saved page · HTML",
   "Pega el enlace original de LaCuerda, AcordesWeb, TusAcordes, Chordie o Ultimate Guitar antes de abrir el HTML.":
     "Paste the original LaCuerda, AcordesWeb, TusAcordes, Chordie or Ultimate Guitar link before opening the HTML.",
@@ -695,6 +717,7 @@ export default {
     "Independent · capo changes the label only.",
   " mayor": " major",
   " menor": " minor",
+  "1 línea": "1 line",
   " líneas": " lines",
   "Editar verso con acordes": "Edit verse with chords",
   "Editar verso": "Edit verse",

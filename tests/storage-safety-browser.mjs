@@ -23,6 +23,11 @@ for (const engine of [chromium, webkit]) {
     await page.goto(url);
     await page.locator("#empty-new").click();
     await page.locator("#blank").click();
+    await page
+      .locator(
+        '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+      )
+      .click();
     await page.locator("#title").fill("Título inicial");
     await page.locator("#artist").fill("Artista inicial");
     await page.locator('.rail [data-desktop-view="edit"]').click();
@@ -142,7 +147,7 @@ for (const engine of [chromium, webkit]) {
     for (let index = 1; index <= 13; index++) {
       await closed.locator("#empty-new").click();
       await closed.locator("#blank").click();
-      await closed.locator("#title").fill(`Canción ${index}`);
+      await closed.locator("#edit-title").fill(`Canción ${index}`);
       await closed.locator(".tab-close").click();
     }
     assert.equal((await stored(closed)).recent.length, 13);
@@ -221,6 +226,7 @@ for (const engine of [chromium, webkit]) {
         localStorage.setItem("chordleaf-recent-v1", JSON.stringify(recent));
     }, legacyRecent);
     await legacy.goto(url);
+    await expect(legacy.locator("#recent-all")).toBeVisible();
     assert.equal((await stored(legacy)).recent.length, 15);
     assert.equal(
       await legacy.evaluate(() => localStorage.getItem("chordleaf-recent-v1")),
