@@ -72,6 +72,13 @@ try {
   );
   assert.equal(ready.qwen, true);
   await page.locator("#audio-file").setInputFiles(resolve(input));
+  await page.locator("#audio-player").evaluate(async (player) => {
+    player.muted = true;
+    await player.play();
+  });
+  await page.waitForFunction(
+    () => document.querySelector("#audio-player").currentTime > 0,
+  );
   await page.locator("#audio-language").selectOption("es");
   await page.locator("#audio-lyrics").check();
   const response = page.waitForResponse(
@@ -85,11 +92,10 @@ try {
   const data = await received.json();
   assert.ok(data.words.length > 0);
   assert.match(data.engines.lyrics, /qwen3-asr/);
-  await page.locator("#audio-result").waitFor({ state: "visible" });
-  await page.locator("#audio-timeline button").nth(1).click();
-  await page.waitForFunction(
-    () => !document.querySelector("#audio-player").paused,
-  );
+  await page.locator("#new-dialog").waitFor({ state: "hidden" });
+  await page.locator("#source").waitFor({ state: "visible" });
+  assert.ok((await page.locator("#source").inputValue()).trim().length > 0);
+  assert.equal(await page.locator("#audio-player").getAttribute("src"), null);
   await writeFile(
     "artifacts/desktop/packaged-analysis.json",
     JSON.stringify(data, null, 2),
