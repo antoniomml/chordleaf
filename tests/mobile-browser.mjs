@@ -23,7 +23,10 @@ try {
       .evaluate((tabs) => tabs.scrollHeight <= tabs.clientHeight),
     true,
   );
-  await page.locator("#title").fill("Canción móvil");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "source");
+  await page.locator("#edit-title").fill("Canción móvil");
+  await page.locator('.rail [data-mobile-view="document"]').click();
+  assert.equal(await page.locator("#title").inputValue(), "Canción móvil");
   assert.equal(
     await page.locator("main").getAttribute("data-mobile-view"),
     "document",
@@ -242,9 +245,9 @@ try {
   );
   assert.equal(
     await page.locator("main").getAttribute("data-mobile-view"),
-    "document",
+    "edit",
   );
-  await page.locator("#title").fill("Segunda canción");
+  await page.locator("#edit-title").fill("Segunda canción");
   await page.locator('.rail [data-mobile-view="music"]').click();
   assert.equal(
     await page

@@ -14,7 +14,7 @@ try {
   await page.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
   await page.locator("#empty-new").click();
   await page.locator("#blank").click();
-  await page.locator("#title").fill("Proyecto prueba");
+  await page.locator("#edit-title").fill("Proyecto prueba");
   await page.locator('.rail [data-desktop-view="edit"]').click();
   await page.locator("#source").fill("[C/G]Uno\n{new_page}\n[Dm7]Dos");
   await page.locator('.rail [data-desktop-view="document"]').click();

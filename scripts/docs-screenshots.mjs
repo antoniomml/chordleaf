@@ -13,6 +13,7 @@ try {
   await page.goto(base);
   await page.locator("#empty-new").click();
   await page.locator("#blank").click();
+  await page.locator('.rail [data-desktop-view="document"]').click();
   await page.locator("#title").fill("Al otro lado");
   await page.locator("#artist").fill("Canción de ejemplo · Chordleaf");
   // Desktop Document view shows the settings; the lyrics editor lives in Edit.
@@ -65,6 +66,7 @@ try {
     .locator("#new-dialog")
     .screenshot({ path: "docs/images/first-song-new-es.png" });
   await spanish.locator("#blank").click();
+  await spanish.locator('.rail [data-desktop-view="document"]').click();
   await spanish.locator("#title").fill("Mi primera canción");
   await spanish.locator("#artist").fill("Ejemplo original · Chordleaf");
   await spanish.locator('.rail [data-desktop-view="edit"]').click();

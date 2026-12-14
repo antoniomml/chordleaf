@@ -389,18 +389,13 @@ async function openExample() {
   } finally {
     button.disabled = false;
   }
-  songs.push(s);
-  active = s.id;
-  desktopView = "document";
-  mobileView = "preview";
-  songDesktopViews.set(active, desktopView);
-  songViews.set(active, mobileView);
-  musicSection = "key";
-  songMusicSections.set(active, musicSection);
-  resetView();
-  render();
-  persist();
-  toast(t("Canción de ejemplo abierta. Cámbiala a tu gusto o crea una nueva."));
+  acceptSongs([s], s.id, { edit: true });
+  // Let phone users read the example before opening the software keyboard.
+  const target = isMobileLayout()
+    ? $('.rail [data-mobile-view="edit"]')
+    : $("#source");
+  target.focus({ preventScroll: true });
+  $("#source").setSelectionRange(0, 0);
 }
 function removeSong(id) {
   const previous = { songs, active };
@@ -502,6 +497,7 @@ function renderSettingsContent() {
   const s = song();
   if (!s) return;
   const key = keyInfo(s.text);
+  if ($("#edit-title").value !== s.title) $("#edit-title").value = s.title;
   $("#source-area").hidden = section !== "document";
   $("#settings").hidden = section === "chords";
   $("#chords-panel").hidden = section !== "chords";
@@ -524,9 +520,16 @@ function renderSettingsContent() {
     changed({ preserveTranspose: true });
     renderPages();
   };
-  for (const name of ["title", "artist", "fontSize", "margin"])
+  $("#edit-title").oninput = $("#title").oninput = (e) => {
+    s.title = e.target.value;
+    for (const input of [$("#edit-title"), $("#title")])
+      if (input !== e.target) input.value = s.title;
+    changed({ preserveTranspose: true });
+    renderPages();
+  };
+  for (const name of ["artist", "fontSize", "margin"])
     $("#" + name).addEventListener(
-      name === "title" || name === "artist" ? "input" : "change",
+      name === "artist" ? "input" : "change",
       (e) => {
         let value = e.target.value;
         if (["fontSize", "margin"].includes(name)) {
@@ -599,11 +602,6 @@ function updateNavigation() {
     button.setAttribute("aria-selected", String(selected));
     button.tabIndex = selected ? 0 : -1;
   });
-  const pencil = $("#pencil");
-  const pencilLabel = t("Editar directamente la hoja");
-  pencil.title = pencilLabel;
-  pencil.setAttribute("aria-label", pencilLabel);
-  pencil.setAttribute("aria-pressed", String(editing));
 }
 function shift(n) {
   try {
@@ -644,7 +642,8 @@ function sourceMeta({ harmonyChanged = true } = {}) {
       { length: lines },
       (_, i) => `<div>${i + 1}</div>`,
     ).join("");
-  $("#line-count").textContent = t`${lines} líneas`;
+  $("#line-count").textContent =
+    lines === 1 ? t("1 línea") : t`${lines} líneas`;
   if (harmonyChanged) dictionary.renderTray();
   if (section === "chords") chordPanel.refresh();
 }
@@ -691,8 +690,11 @@ function renderPages() {
   $("#issue-count").textContent = noChords
     ? t("Sin acordes detectados")
     : `${t("Acordes por revisar")}: ${issues}`;
-  $("#pencil").classList.toggle("selected", editing);
-  $("#pencil").setAttribute("aria-pressed", String(editing));
+  const pencil = $("#pencil");
+  pencil.title = editing ? t("Terminar") : t("Editar hoja");
+  pencil.querySelector("span").textContent = pencil.title;
+  pencil.classList.toggle("selected", editing);
+  pencil.setAttribute("aria-pressed", String(editing));
   $("#editing-hint").textContent = editing ? t("Edición del documento") : "";
   observer?.disconnect();
   observer = new IntersectionObserver(
@@ -1173,7 +1175,7 @@ function render() {
   $("#tabs-wrap").hidden = empty;
   $("#empty-state").hidden = !empty;
   $("main").hidden = empty;
-  $("#export").disabled = empty && !recent.length;
+
   for (const element of document.querySelectorAll(
     "[data-export], #save-project, #print-document",
   ))
@@ -1289,8 +1291,8 @@ const imports = setupSongImport({
   toast,
   onBlank() {
     const s = create();
-    acceptSongs([s], s.id);
-    $("#title")?.focus();
+    acceptSongs([s], s.id, { edit: true });
+    $("#source").focus({ preventScroll: true });
   },
   onSongs: acceptSongs,
 });
@@ -1638,7 +1640,6 @@ previewScroll.addEventListener("keydown", (event) => {
   }
 });
 for (const [id, name] of [
-  ["pencil", "edit"],
   ["zoom-out", "minus"],
   ["zoom-in", "plus"],
   ["zoom-reset", "fit"],

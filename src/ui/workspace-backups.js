@@ -1,4 +1,4 @@
-import { t } from "../i18n.js";
+import { t, getLocale } from "../i18n.js";
 import { workspaceBackupParts } from "../workspace-backup.js";
 import { download } from "../files.js";
 
@@ -12,7 +12,40 @@ export function setupWorkspaceBackups({
   const $ = (selector) => document.querySelector(selector);
   const dialog = $("#workspace-backup-dialog");
   $("#workspace-backup-close").onclick = () => dialog.close();
-  $("#workspace-backup").onclick = () => {
+  const dateKey = "chordleaf-last-backup";
+  function showDate(date) {
+    if (!date || !Number.isFinite(date.getTime())) return;
+    for (const label of document.querySelectorAll("[data-backup-date]")) {
+      label.hidden = false;
+      label.textContent =
+        t("Última copia solicitada") +
+        " · " +
+        date.toLocaleString(getLocale(), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+    }
+  }
+  try {
+    const saved = localStorage.getItem(dateKey);
+    if (saved) showDate(new Date(saved));
+  } catch {
+    /* Optional metadata must never block a download. */
+  }
+  function recordBackup() {
+    const now = new Date();
+    showDate(now);
+    try {
+      localStorage.setItem(dateKey, now.toISOString());
+    } catch {
+      /* Session only. */
+    }
+  }
+  for (const button of document.querySelectorAll(
+    ".recent-backup, #workspace-backup",
+  ))
+    button.onclick = backup;
+  function backup() {
     if (!prepare()) return;
     try {
       const state = workspace();
@@ -27,7 +60,11 @@ export function setupWorkspaceBackups({
           new Blob([part.text], { type: "application/json" }),
           part.name,
         );
-      if (parts.length === 1) return save(parts[0]);
+      if (parts.length === 1) {
+        save(parts[0]);
+        recordBackup();
+        return;
+      }
       const list = $("#workspace-backup-parts");
       list.replaceChildren();
       const downloaded = new Set();
@@ -42,6 +79,7 @@ export function setupWorkspaceBackups({
         button.onclick = () => {
           save(part);
           downloaded.add(index);
+          if (downloaded.size === parts.length) recordBackup();
           button.textContent = `${t("Descargada")}: ${label}`;
           $("#workspace-backup-status").textContent =
             t`${downloaded.size} de ${parts.length} partes descargadas`;
@@ -53,5 +91,5 @@ export function setupWorkspaceBackups({
     } catch (error) {
       toast(error.message, "error");
     }
-  };
+  }
 }

@@ -16,9 +16,9 @@ try {
     assert.equal(await page.locator("#new-menu").isVisible(), true);
     assert.deepEqual(
       await page
-        .locator("#new-menu > button")
+        .locator("#new-menu button.choice")
         .evaluateAll((buttons) => buttons.map((button) => button.id)),
-      ["web", "import", "clipboard-import", "audio", "blank", "open-project"],
+      ["blank", "clipboard-import", "import", "web", "audio", "open-project"],
     );
     for (const selector of [
       "#text-import",
@@ -30,7 +30,7 @@ try {
   }
   await page.locator("#empty-new").click();
   await menu();
-  assert.equal(await page.evaluate(() => document.activeElement.id), "web");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "blank");
   await page.locator("#web").click();
   assert.equal(await page.locator("#new-menu").isVisible(), false);
   assert.equal(await page.locator("#text-import").isVisible(), false);

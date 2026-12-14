@@ -44,7 +44,7 @@
       <span class="new-plus" aria-hidden="true"></span
       ><span class="new-label">Nueva canción</span>
     </button>
-    <div class="export-wrap">
+    <div class="export-wrap" hidden>
       <button
         id="export"
         class="outline"
@@ -67,6 +67,7 @@
         aria-label="Exportar"
         hidden
       >
+        <div class="export-group" role="presentation">Para compartir</div>
         <button data-export="pdf" role="menuitem">
           Descargar PDF <small>Listo para imprimir</small></button
         ><button data-export="docx" role="menuitem">
@@ -79,13 +80,15 @@
           ChordPro (.cho) <small>Para otras apps de acordes</small>
         </button>
         <div class="menu-separator" role="separator"></div>
+        <div class="export-group" role="presentation">Para seguir editando</div>
         <button id="save-project" role="menuitem">
           Descargar proyecto editable
-          <small>Para abrirlo en otro navegador · JSON</small>
+          <small>Solo esta canción · JSON</small>
         </button>
         <button id="workspace-backup" role="menuitem">
           Copia de seguridad · JSON
-          <small>Todas las canciones abiertas y cerradas</small>
+          <small>Todas las canciones abiertas y cerradas</small
+          ><small data-backup-date hidden></small>
         </button>
       </div>
     </div>
@@ -114,7 +117,7 @@
         <button id="empty-new" class="primary">
           <span aria-hidden="true">＋</span> Nueva canción
         </button>
-        <button id="example-song" class="outline">Ver un ejemplo</button>
+        <button id="example-song" class="outline">Editar ejemplo</button>
       </div>
       <p class="entry-note">
         <i></i>Gratis, sin cuenta y tus canciones se quedan en este navegador.
@@ -129,7 +132,13 @@
     aria-labelledby="recent-heading"
     hidden
   >
-    <h2 id="recent-heading">Recientes</h2>
+    <div class="recent-header">
+      <h2 id="recent-heading">Recientes</h2>
+      <button type="button" class="recent-backup">
+        Descargar copia completa
+      </button>
+    </div>
+    <p class="backup-date" data-backup-date hidden></p>
     <ul id="recent-list" class="recent-list"></ul>
     <button
       id="recent-all"
@@ -466,6 +475,13 @@
       </div>
       <div id="settings"></div>
       <div id="source-area">
+        <input
+          id="edit-title"
+          maxlength="90"
+          autocomplete="off"
+          aria-label="Título de la canción"
+          placeholder="Título (opcional)"
+        />
         <div class="source-heading">
           <span>LETRA Y ACORDES</span>
           <button
@@ -504,7 +520,7 @@
             id="source"
             spellcheck="false"
             aria-label="Letra y acordes"
-            placeholder="[G]Escribe aquí tu canción…"
+            placeholder="[Am]Escribe o pega la letra aquí…"
           ></textarea>
         </div>
         <div class="editor-foot">
@@ -560,13 +576,19 @@
           >
             <span class="fit-desktop-label">Ajustar a 1 página</span
             ><span class="fit-mobile-label">1 página</span></button
-          ><button
-            id="pencil"
-            title="Editar directamente la hoja"
-            aria-label="Editar directamente la hoja"
-            aria-pressed="false"
-          >
-            ✎
+          ><button id="pencil" title="Editar hoja" aria-pressed="false">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" /></svg
+            ><span>Editar hoja</span>
           </button>
         </div>
       </div>
@@ -657,7 +679,7 @@
   </div>
   <p id="new-description">De una idea a tu próxima hoja de acordes.</p>
   <section id="new-menu">
-    <button id="web" class="choice">
+    <button id="blank" class="choice">
       <span class="choice-icon" aria-hidden="true"
         ><svg
           viewBox="0 0 24 24"
@@ -667,16 +689,38 @@
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <circle cx="12" cy="12" r="9" />
           <path
-            d="M3 12h18M12 3c-2.5 2.5-4 5.7-4 9s1.5 6.5 4 9m0-18c2.5 2.5 4 5.7 4 9s-1.5 6.5-4 9"
-          /></svg
+            d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-7-7Z"
+          />
+          <path d="M13 3v7h7M12 13v5m-2.5-2.5h5" /></svg
       ></span>
       <div>
-        <strong>Importar desde una web</strong
-        ><small
-          >LaCuerda, AcordesWeb, TusAcordes, Chordie o Ultimate Guitar</small
+        <strong>Empezar de cero</strong
+        ><small>Escribe la letra y añade acordes</small>
+      </div>
+      <b>→</b>
+    </button>
+    <button
+      id="clipboard-import"
+      class="choice"
+      aria-describedby="clipboard-hint"
+    >
+      <span class="choice-icon" aria-hidden="true"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         >
+          <rect x="5" y="5" width="14" height="16" rx="2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" fill="#242a24" />
+          <path d="M9 12h6m-6 4h4" /></svg
+      ></span>
+      <div>
+        <strong>Pegar del portapapeles</strong
+        ><small id="clipboard-hint">Crear canción con el texto copiado</small>
       </div>
       <b>→</b>
     </button>
@@ -699,52 +743,64 @@
       </div>
       <b>→</b>
     </button>
-    <button
-      id="clipboard-import"
-      class="choice"
-      aria-describedby="clipboard-hint"
-    >
-      <span class="choice-icon" aria-hidden="true">▤</span>
-      <div>
-        <strong>Pegar del portapapeles</strong
-        ><small id="clipboard-hint">Crear canción con el texto copiado</small>
-      </div>
-      <b>→</b>
-    </button>
-    <button id="audio" class="choice">
-      <span class="choice-icon" aria-hidden="true">♫</span>
-      <div>
-        <strong>Importar audio <span class="choice-beta">Beta</span></strong
-        ><small>Letra, acordes y tiempos desde una grabación</small>
-      </div>
-      <b>→</b>
-    </button>
-    <button id="blank" class="choice">
+    <div class="other-imports">
+      <button id="web" class="choice">
+        <span class="choice-icon" aria-hidden="true"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path
+              d="M3 12h18M12 3c-2.5 2.5-4 5.7-4 9s1.5 6.5 4 9m0-18c2.5 2.5 4 5.7 4 9s-1.5 6.5-4 9"
+            /></svg
+        ></span>
+        <div>
+          <strong>Importar desde una web</strong
+          ><small>Desde un enlace compatible</small>
+        </div>
+        <b>→</b>
+      </button>
+      <button id="audio" class="choice">
+        <span class="choice-icon" aria-hidden="true"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4" /></svg
+        ></span>
+        <div>
+          <strong>Importar audio <span class="choice-beta">Beta</span></strong
+          ><small>Desde una grabación</small>
+        </div>
+        <b>→</b>
+      </button>
+    </div>
+    <button id="open-project" class="choice">
       <span class="choice-icon" aria-hidden="true"
         ><svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.8"
+          stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
           <path
-            d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-7-7Z"
-          />
-          <path d="M13 3v7h7M12 13v5m-2.5-2.5h5" /></svg
+            d="M3 17V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 8z"
+          /></svg
       ></span>
       <div>
-        <strong>Empezar de cero</strong
-        ><small>Un folio en blanco. Todas las posibilidades.</small>
-      </div>
-      <b>→</b>
-    </button>
-    <button id="open-project" class="choice">
-      <span class="choice-icon" aria-hidden="true">▣</span>
-      <div>
         <strong>Abrir proyecto editable</strong
-        ><small>Retomar una canción .chordleaf.json</small>
+        ><small>Canción o copia de seguridad · JSON</small>
       </div>
       <b>→</b>
     </button>
@@ -754,7 +810,13 @@
       aria-labelledby="dialog-recent-heading"
       hidden
     >
-      <h2 id="dialog-recent-heading">Recientes</h2>
+      <div class="recent-header">
+        <h2 id="dialog-recent-heading">Recientes</h2>
+        <button type="button" class="recent-backup">
+          Descargar copia completa
+        </button>
+      </div>
+      <p class="backup-date" data-backup-date hidden></p>
       <ul id="dialog-recent-list" class="recent-list"></ul>
       <button
         id="dialog-recent-all"
@@ -886,22 +948,33 @@
     </details>
   </section>
   <p id="import-error" role="alert" hidden></p>
-  <details id="web-local-options" hidden>
-    <summary>¿Tienes la página guardada?</summary>
+  <section id="web-local-options" hidden>
+    <label class="field" for="web-paste">Pega la letra y los acordes</label>
+    <textarea
+      id="web-paste"
+      rows="3"
+      placeholder="[Am]Escribe o pega la letra aquí…"
+    ></textarea>
+    <div class="fallback-actions">
+      <button type="button" id="web-paste-import" class="primary" disabled>
+        Usar texto
+      </button>
+      <button type="button" id="web-file-button" class="outline">
+        Abrir HTML
+      </button>
+    </div>
     <p class="web-help">
       Puedes abrir el archivo HTML de la canción guardado desde tu navegador. Se
       procesa en tu dispositivo, sin subirlo al servidor.
     </p>
-    <button type="button" id="web-file-button">
-      Abrir página guardada · HTML
-    </button>
+
     <input
       id="web-local-file"
       type="file"
       accept=".html,.htm,text/html"
       hidden
     />
-  </details>
+  </section>
   <p id="import-privacy" class="privacy-note">
     Los archivos se procesan aquí, en tu navegador.
   </p>

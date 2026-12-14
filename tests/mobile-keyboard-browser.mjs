@@ -13,10 +13,9 @@ for (const engine of [chromium, webkit]) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.addInitScript(() => {
-      const originalHeight = visualViewport.height;
-      window.testKeyboardHeight = originalHeight;
+      // Before the viewport meta tag loads, mobile Chromium reports a scaled height.
       Object.defineProperty(visualViewport, "height", {
-        get: () => window.testKeyboardHeight,
+        get: () => window.testKeyboardHeight ?? window.innerHeight,
       });
       window.testViewportTop = 0;
       Object.defineProperty(visualViewport, "offsetTop", {
@@ -54,6 +53,11 @@ for (const engine of [chromium, webkit]) {
     });
     await page.locator("#empty-new").click();
     await page.locator("#blank").click();
+    await page
+      .locator(
+        '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+      )
+      .click();
     await page.evaluate(() => {
       window.testKeyboardHeight = 365;
       visualViewport.dispatchEvent(new Event("resize"));

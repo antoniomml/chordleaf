@@ -26,7 +26,11 @@ for (const name of (process.env.CHORDLEAF_BROWSERS || "chromium,webkit").split(
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${base}/${locale}/`);
+      await expect(page.locator("#export")).toBeHidden();
       await page.locator("#example-song").click();
+      await expect(page.locator("#source")).toBeEditable();
+      await expect(page.locator("#source")).toBeVisible();
+      await expect(page.locator("#toast")).toBeEmpty();
       for (const [width, height] of [
         [320, 568],
         [844, 390],
@@ -55,6 +59,11 @@ for (const name of (process.env.CHORDLEAF_BROWSERS || "chromium,webkit").split(
           "pointer-events",
           "none",
         );
+        await expect(page.locator(".export-group")).toHaveText(
+          locale === "es"
+            ? ["Para compartir", "Para seguir editando"]
+            : ["Share or print", "Keep editing"],
+        );
         await page.keyboard.press("End");
         await expect(page.locator("#workspace-backup")).toBeFocused();
         const bounds = await page.locator("#export-menu").boundingBox();
@@ -75,6 +84,19 @@ for (const name of (process.env.CHORDLEAF_BROWSERS || "chromium,webkit").split(
           });
       }
       await page.locator(".tab-close").click();
+      const recentBackup = page.waitForEvent("download");
+      await page.locator("#recent-projects .recent-backup").click();
+      const archive = JSON.parse(
+        await readFile(await (await recentBackup).path(), "utf8"),
+      );
+      assert.equal(archive.recent.length, 1);
+      assert.ok(archive.recent[0].song.text.includes("["));
+      await page.reload();
+      await expect(
+        page.locator("#recent-projects [data-backup-date]"),
+      ).toContainText(
+        locale === "es" ? "Última copia solicitada" : "Last backup requested",
+      );
       const before = await page.evaluate(() =>
         localStorage.getItem("chordleaf-v1"),
       );
@@ -144,7 +166,7 @@ for (const name of (process.env.CHORDLEAF_BROWSERS || "chromium,webkit").split(
     const page = await context.newPage();
     await page.goto(`${base}/es/`);
     await page.locator("#example-song").click();
-    await page.locator('.rail [data-desktop-view="edit"]').click();
+    await expect(page.locator("#source")).toBeVisible();
     await page.locator("#source").fill("[C]Copia original de la exportación");
     let release, entered;
     const gate = new Promise((resolve) => (release = resolve));
@@ -268,7 +290,7 @@ for (const name of (process.env.CHORDLEAF_BROWSERS || "chromium,webkit").split(
     await offlinePage.locator("#empty-new").click();
     await offlinePage.locator("#blank").click();
     await offlinePage
-      .locator("#title")
+      .locator("#edit-title")
       .fill("Canción con red sin caché offline");
     await offlinePage.waitForFunction(
       () =>

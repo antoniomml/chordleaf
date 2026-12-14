@@ -1,5 +1,11 @@
 # chordleaf changelog
 
+## Unreleased
+
+- Start blank songs and the example in Lyrics with an optional title. Prioritize writing, pasting and opening documents on desktop and mobile.
+- Label direct sheet editing, separate sharing from editable downloads and offer workspace backups from Recents with the last request date.
+- Let users paste chords and lyrics or open saved HTML in the same dialog when a site blocks a link import with HTTP 403.
+
 ## 1.7.0 · October 16, 2026
 
 - Add and rename chords directly on the printed document, using the chord label itself as the editor. Reveal an empty chord row from the verse's left margin, without permanent per-verse menu buttons.

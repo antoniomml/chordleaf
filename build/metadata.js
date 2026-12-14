@@ -653,7 +653,7 @@ const pairImport = {
         h: "Si una web bloquea la descarga",
         p: [
           "Desde direcciones de centros de datos es habitual recibir un 403 o un 429: la web detecta tráfico automatizado y lo corta. Chordleaf no intenta saltarse ese bloqueo; simplemente te lo dice y te ofrece la alternativa.",
-          "Si la web devuelve un 403, verás un aviso sobre la futura extensión de navegador de Chordleaf y la opción plegada ¿Tienes la página guardada? Desde ahí puedes abrir un HTML guardado en tu navegador, sin subirlo al servidor. Para pegar letra y acordes, vuelve al menú inicial y elige Importar texto o archivo. Revisa la alineación al terminar.",
+          "Si la web devuelve un 403, pega la letra con los acordes y pulsa Usar texto o elige Abrir HTML para leer una página guardada en tu dispositivo. El archivo se procesa en tu navegador. Revisa la posición de los acordes al terminar.",
           "Una web no puede leer automáticamente otra página sin permiso de ese sitio. Por eso pegar una URL no permite a Chordleaf usar tu conexión para descargarla; abrirla y traer su contenido tú sí. No hace falta instalar una extensión.",
         ],
       },
@@ -751,7 +751,7 @@ const pairImport = {
         h: "When a site blocks the download",
         p: [
           "Requests from datacenter addresses often get a 403 or 429 because the site detects automated traffic and cuts it off. Chordleaf does not try to bypass that block; it tells you what happened and offers a fallback.",
-          "If the source returns 403, you will see a notice about the upcoming Chordleaf browser extension and a collapsed Have a saved copy of the page? option. Open a saved HTML file there without uploading it. To paste lyrics and chords, return to the initial menu and choose Import text or file. Review chord alignment afterwards.",
+          "If the site returns 403, paste the lyrics and chords and choose Use text, or choose Open HTML to read a saved page on your device. The file stays in your browser. Check the chord positions afterwards.",
           "A website cannot automatically read another site without that site granting permission. Pasting a URL therefore cannot make Chordleaf download it through your connection; opening the page and bringing its content yourself can. No extension is required.",
         ],
       },
@@ -1206,7 +1206,7 @@ const pairGuide = {
       {
         h: "Primeros pasos",
         p: [
-          "Abre Chordleaf en el navegador. La primera vez verás el espacio vacío con la opción de crear una canción; después puedes volver desde el botón de nueva canción o desde las pestañas de la parte superior.",
+          "Elige Editar ejemplo para probar con una canción o Nueva canción y Empezar de cero para escribir en Letra. El título es opcional. En móvil, pulsa Vista para revisar la hoja antes de imprimirla.",
         ],
         list: [
           "Escribe la letra directamente o pega un texto.",
@@ -1261,7 +1261,7 @@ const pairGuide = {
           "Casi todas las incidencias tienen una salida conocida. Estas son las más habituales.",
         ],
         list: [
-          "La importación por enlace falla: un 403 del origen muestra una opción plegada para abrir el HTML guardado. Para pegar contenido, usa Importar texto o archivo desde el menú inicial. Si Chordleaf limita varias importaciones seguidas, espera un minuto.",
+          "Si el sitio de origen devuelve un 403, puedes pegar la letra o abrir el HTML guardado en el mismo diálogo. Si Chordleaf limita varias importaciones seguidas, espera un minuto.",
           "Un acorde aparece marcado: sustitúyelo desde el panel o revisa su grafía.",
           "La canción se parte en dos páginas: reduce la letra, ajusta los márgenes o usa dos columnas.",
           "Has perdido las canciones: comprueba que estás en el mismo navegador y dominio; sin copia exportada no se pueden recuperar.",
@@ -1333,7 +1333,7 @@ const pairGuide = {
       {
         h: "First steps",
         p: [
-          "Open Chordleaf in your browser. The first time you will see an empty workspace with the option to create a song; later you can return through the new song button or the tabs at the top.",
+          "Choose Edit example to try a sample song or New song and Start from scratch to write in Lyrics. The title is optional. On mobile, open Preview to check the sheet before printing.",
         ],
         list: [
           "Type the lyrics directly or paste a text.",
@@ -1388,7 +1388,7 @@ const pairGuide = {
           "Almost every issue has a known way out. These are the usual ones.",
         ],
         list: [
-          "A link import fails: a source 403 reveals a collapsed saved-HTML option. To paste content, use Import text or file from the initial menu. If Chordleaf limits repeated imports, wait a minute.",
+          "If the source returns 403, paste lyrics or open a saved HTML file in the same dialog. If Chordleaf limits repeated imports, wait a minute.",
           "A chord appears flagged: replace it from the panel or check its spelling.",
           "The song splits across two pages: reduce the font, adjust the margins or use two columns.",
           "You lost your songs: check that you are in the same browser and origin; without an exported copy they cannot be recovered.",

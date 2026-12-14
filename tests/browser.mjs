@@ -12,6 +12,11 @@ page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
 await page.locator("#empty-new").click();
 await page.locator("#blank").click();
+await page
+  .locator(
+    '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+  )
+  .click();
 await page.locator("#title").fill("Al otro lado");
 await page.locator("#artist").fill("Canción de ejemplo · Chordleaf");
 await page.locator('.rail [data-desktop-view="edit"]').click();
@@ -196,6 +201,11 @@ await page.locator('[data-mode="song"]').click();
 await page.locator('[data-section="document"]').click();
 await page.locator("#new").click();
 await page.locator("#blank").click();
+await page
+  .locator(
+    '.rail [data-desktop-view="document"]:visible, .rail [data-mobile-view="document"]:visible',
+  )
+  .click();
 assert.equal(await page.locator("#title").inputValue(), "");
 assert.equal(
   await page.locator("#title").getAttribute("placeholder"),

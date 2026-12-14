@@ -1,17 +1,24 @@
 import { importSavedWebPage } from "../local-web-import.js";
 
-export function setupLocalWebImport({ onImport, onChange }) {
+export function setupLocalWebImport({ onImport, onChange, parseText }) {
   const $ = (selector) => document.querySelector(selector);
   const url = $("#web-url");
   const options = $("#web-local-options");
   const file = $("#web-local-file");
   const button = $("#web-file-button");
+  const text = $("#web-paste");
+  const useText = $("#web-paste-import");
+  text.oninput = () => {
+    useText.disabled = !text.value.trim();
+  };
+  useText.onclick = () => onImport(() => parseText(text.value), true);
   let generation = 0;
 
-  function reset() {
+  function reset({ keepText = false } = {}) {
     generation++;
     file.value = "";
-    options.open = false;
+    if (!keepText) text.value = "";
+    useText.disabled = !text.value.trim();
     options.hidden = true;
     button.disabled = false;
   }
@@ -37,7 +44,7 @@ export function setupLocalWebImport({ onImport, onChange }) {
   return {
     show() {
       options.hidden = false;
-      options.open = false;
+      options.scrollIntoView({ block: "nearest" });
     },
     reset,
   };

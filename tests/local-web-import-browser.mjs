@@ -40,18 +40,17 @@ try {
   await page.locator("#web").click();
   const options = page.locator("#web-local-options");
   assert.equal(await options.isVisible(), false);
-  assert.equal(await page.locator("#web-paste, #web-open").count(), 0);
+  assert.equal(await page.locator("#web-paste").isVisible(), false);
   await page.locator("#web-url").fill(source);
   assert.equal(await options.isVisible(), false);
   await page.locator("#web-submit").click();
   await page.locator("#import-error").waitFor();
   assert.match(
     await page.locator("#import-error").textContent(),
-    /403.*extensión/,
+    /403.*Pega el texto/,
   );
   assert.equal(await options.isVisible(), true);
-  assert.equal(await options.getAttribute("open"), null);
-  await options.locator("summary").click();
+  assert.equal(await page.locator("#web-file-button").isVisible(), true);
   await page.addScriptTag({ content: axe.source });
   assert.deepEqual(
     await page.evaluate(async () =>
@@ -159,13 +158,28 @@ try {
   await options.waitFor();
   assert.match(
     await page.locator("#import-error").textContent(),
-    /Coming soon.*extension/,
+    /403.*Paste the text/,
   );
-  assert.match(await options.locator("summary").textContent(), /saved copy/);
+  assert.equal(
+    await page
+      .locator("#web-file-button")
+      .textContent()
+      .then((s) => s.trim()),
+    "Open HTML",
+  );
+  await page.locator("#web-paste").fill("[Am]New words");
+  await page.locator("#web-submit").click();
+  await options.waitFor();
+  assert.equal(await page.locator("#web-paste").inputValue(), "[Am]New words");
+  const calls = apiCalls;
+  await page.locator("#web-paste-import").click();
+  await page.locator("#source").waitFor();
+  assert.equal(await page.locator("#source").inputValue(), "[Am]New words");
+  assert.equal(apiCalls, calls);
   assert.deepEqual(outbound, []);
   assert.deepEqual(errors, []);
   console.log(
-    "Web import stays simple; only provider 403 reveals collapsed HTML fallback; local security, retries, mobile and English passed",
+    "Web import stays simple; only provider 403 reveals text and HTML fallback; local security, retries, mobile and English passed",
   );
 } finally {
   await browser.close();
