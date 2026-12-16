@@ -119,3 +119,134 @@ test("F has a full barre, Bm a partial barre, open chords no barre", () => {
     assert.doesNotMatch(diagram(c), /diagram-barre/, c);
   assert.doesNotMatch(diagram("C", 0, [1, 0, 3, 2, 1, 1]), /diagram-barre/);
 });
+
+function verse(n, chord = "C") {
+  return Array.from({ length: n }, (_, i) => `[${chord}]Verso ${i + 1}`).join(
+    "\n",
+  );
+}
+
+test("automatic columns keep consecutive stanzas whole and preserve every anchor", () => {
+  const song = {
+    ...base,
+    columns: 2,
+    fontSize: 12,
+    text: verse(13) + "\n\n" + verse(15, "G"),
+  };
+  const { pages } = layout(song);
+  assert.equal(pages.length, 1);
+  const [left, right] = pages[0].columns;
+  assert.equal(left.filter((r) => r.marks.length).length, 13);
+  assert.equal(right.filter((r) => r.marks.length).length, 15);
+  assert.deepEqual(
+    [...left, ...right].map((r) => r.index),
+    Array.from({ length: 29 }, (_, i) => i),
+  );
+  assert.equal(right.find((r) => r.marks.length).marks[0].chord, "G");
+});
+
+test("balance a sparse last page without adding pages or overflowing the footer", () => {
+  const song = { ...base, columns: 2, fontSize: 12, text: verse(45) };
+  const { pages } = layout(song);
+  assert.equal(pages.length, 2);
+  assert.ok(pages[1].columns[0].length >= 10);
+  const rows = pages.flatMap((p) => p.columns.flat());
+  assert.equal(rows.length, 45);
+  assert.ok(rows.every((r) => r.y + r.height <= PAGE.height - 24));
+  assert.deepEqual(
+    rows.map((r) => r.index),
+    Array.from({ length: 45 }, (_, i) => i),
+  );
+});
+
+test("only inferred columns can move to allow larger type", () => {
+  const song = {
+    ...base,
+    text: verse(15) + "\n\n" + verse(11) + "\n{column}\n" + verse(4, "G"),
+  };
+  const manual = fitToPage(song);
+  const flowing = fitToPage({ ...song, inferredColumns: true });
+  assert.equal(manual.text, song.text);
+  assert.ok(flowing.fontSize > manual.fontSize);
+  assert.equal(flowing.text, song.text.replace("{column}", ""));
+  assert.equal(layout({ ...song, ...flowing }).pages.length, 1);
+});
+
+test("a forced column is never balanced away even with unequal heights", () => {
+  const song = {
+    ...base,
+    columns: 2,
+    text: verse(17) + "\n{column}\n" + verse(2),
+  };
+  assert.deepEqual(
+    layout(song).pages[0].columns.map((c) => c.length),
+    [17, 2],
+  );
+});
+
+test("do not trade an intact inferred boundary for equal column heights", () => {
+  const song = {
+    ...base,
+    inferredColumns: true,
+    text: verse(18) + "\n{column}\n" + verse(7),
+  };
+  assert.equal(fitToPage(song).text, song.text);
+});
+
+test("automatic balancing keeps wrapped fragments together when space permits", () => {
+  const song = {
+    ...base,
+    columns: 2,
+    fontSize: 12,
+    text: verse(13) + "\n" + "palabra ".repeat(13) + "\n" + verse(13),
+  };
+  const columns = layout(song).pages[0].columns;
+  const fragments = columns.map(
+    (c) => c.filter((row) => row.index === 13).length,
+  );
+  assert.ok(Math.max(...fragments) > 1);
+  assert.equal(Math.min(...fragments), 0);
+});
+
+test("reflow preserves row order, chords and printable bounds across page settings", () => {
+  // A fixed seed makes every failure reproducible.
+  let seed = 413;
+  function pick(n) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % n;
+  }
+  function content(result) {
+    return result.pages
+      .flatMap((p) => p.columns.flat())
+      .map((r) => [r.index, r.lyric, r.offset, r.marks]);
+  }
+  for (let k = 0; k < 120; k++) {
+    const song = {
+      title: "Título ".repeat(1 + pick(20)),
+      artist: "Grupo",
+      columns: pick(2) + 1,
+      fontSize: 7 + pick(27) / 2,
+      margin: 5 + pick(31),
+      text: Array.from({ length: 10 + pick(165) }, () =>
+        pick(5) === 0
+          ? ""
+          : (pick(3) ? "[Am]" : "") + "Luz ".repeat(pick(14) + 1),
+      ).join("\n"),
+    };
+    const original = layout(song, undefined, false);
+    const result = layout(song);
+    assert.equal(result.pages.length, original.pages.length);
+    assert.deepEqual(content(result), content(original));
+    result.pages.forEach((page, i) =>
+      page.columns.forEach((column, j) => {
+        let y = result.margin + (i ? 0 : result.headerHeight);
+        for (const row of column) {
+          assert.equal(row.x, result.margin + j * (result.width + result.gap));
+          assert.ok(Math.abs(row.y - y) < 1e-6);
+          y += row.height;
+          assert.ok(y <= PAGE.height - Math.max(result.margin, 24) + 1e-6);
+        }
+      }),
+    );
+  }
+});

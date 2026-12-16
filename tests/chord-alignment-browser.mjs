@@ -119,6 +119,44 @@ try {
       assert.equal(chords.indexOf("Em7") + 1, 12);
     }
     const label = row.locator('[data-chord="Em7"]');
+    const press = async (locator) => (mobile ? locator.tap() : locator.click());
+    await press(label);
+    const guide = page.locator(".verse-guide");
+    const active = guide.locator('[aria-pressed="true"]');
+    await expect(active).toHaveAttribute("data-at", "12");
+    if (mobile) {
+      await page.setViewportSize({ width: 844, height: 390 });
+      const tools = page.locator("#sheet-alignment-tools");
+      await expect(tools).toHaveClass(/guide-side/);
+      const landscape = await guide.boundingBox();
+      const selectedBox = await label.boundingBox();
+      assert.ok(
+        landscape.x > selectedBox.x + selectedBox.width ||
+          landscape.x + landscape.width < selectedBox.x,
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(tools).not.toHaveClass(/guide-side/);
+      await expect(active).toHaveAttribute("data-at", "12");
+    }
+    await press(guide.locator('[data-at="14"]'));
+    assert.equal(
+      await source.inputValue(),
+      original.replace("[Em7]antes", "an[Em7]tes"),
+    );
+    await expect(active).toHaveText("t");
+    await active.press("ArrowLeft");
+    assert.equal(
+      await source.inputValue(),
+      original.replace("[Em7]antes", "a[Em7]ntes"),
+    );
+    await press(page.locator("#sheet-alignment-undo"));
+    await press(page.locator("#sheet-alignment-undo"));
+    assert.equal(await source.inputValue(), original);
+    await press(guide.getByRole("button", { name: "Acorde siguiente" }));
+    await expect(page.locator("#sheet-alignment-selection")).toHaveText("G");
+    await press(guide.getByRole("button", { name: "Acorde anterior" }));
+    await expect(page.locator("#sheet-alignment-selection")).toHaveText("Em7");
+    assert.equal(await source.inputValue(), original);
     const beforeSelection = await row.boundingBox();
     await label.click();
     assert.equal(await page.locator("#sheet-alignment-tools p").count(), 0);

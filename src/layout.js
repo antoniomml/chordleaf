@@ -1,3 +1,5 @@
+import { sectionRE } from "./import-chords.js";
+import { balance, stanzaCuts } from "./balance.js";
 import { parseSong, chordLabel, chordRE, unresolvedChordRE } from "./music.js";
 import { stickerGeometry } from "./dictionary.js";
 import { spaceChordAnchors } from "./chord-spacing.js";
@@ -14,7 +16,7 @@ function wrapText(text, capacity) {
   lines.push(rest);
   return lines;
 }
-export function layout(song, parsed = parseSong(song.text)) {
+export function layout(song, parsed = parseSong(song.text), refine = true) {
   const margin = (song.margin * 72) / 25.4,
     size = song.fontSize,
     cw = size * 0.6,
@@ -68,12 +70,12 @@ export function layout(song, parsed = parseSong(song.text)) {
         chord: m.issue ? m.chord : label(m.chord),
       }));
     const section =
-      lyric.match(
-        /^\s*(?:\[[^\]]+\]|(?:intro|solo|instrumental|interludio|puente|final|outro)\s*:)\s*/i,
-      )?.[0] || "";
+      lyric.match(sectionRE)?.[0] ??
+      lyric.match(/^\s*\[[^\]]+\]\s*/)?.[0] ??
+      "";
     const instrumental =
       marks.length > 0 &&
-      /^[\s|:–—−\-]*(?:[x×]\d+|\([x×]?\d+\))?\s*$/i.test(
+      /^[\s,|:–—−\-]*(?:\([\s,|:–—−\-]*\)|[x×]\d+|\([x×]?\d+\)|varias veces)?\s*$/i.test(
         lyric.slice(section.length),
       );
     if (instrumental) {
@@ -106,7 +108,7 @@ export function layout(song, parsed = parseSong(song.text)) {
         text += value;
       }
       const prefix = line.raw.slice(0, matches[0].index).trim();
-      if (prefix) append(prefix + " ");
+      if (prefix) append(prefix.endsWith("(") ? prefix : prefix + " ");
       for (let i = 0; i < matches.length; i++) {
         const m = matches[i],
           issue = unresolvedChordRE.test(m[1]),
@@ -115,7 +117,8 @@ export function layout(song, parsed = parseSong(song.text)) {
         const gap = previous
           ? line.raw.slice(previous.index + previous[0].length, m.index).trim()
           : "";
-        const separator = i ? (gap ? ` ${gap} ` : " – ") : "";
+        const separator =
+          gap === "," ? ", " : i ? (gap ? ` ${gap} ` : " – ") : "";
         if (text.length + separator.length + chord.length > capacity) {
           // Keep meaningful bar signs, but don't strand a joining dash.
           if (gap) append(" " + gap);
@@ -123,6 +126,7 @@ export function layout(song, parsed = parseSong(song.text)) {
         } else text += separator;
         sequenceMarks.push({
           rawIndex: m.index,
+          ...(i && !gap && text.endsWith(" – ") ? { autoDash: true } : {}),
           at: text.length,
           x: text.length,
           chord,
@@ -133,7 +137,7 @@ export function layout(song, parsed = parseSong(song.text)) {
       }
       const last = matches.at(-1);
       const suffix = line.raw.slice(last.index + last[0].length).trim();
-      if (suffix) append(" " + suffix);
+      if (suffix) append(suffix === ")" ? suffix : " " + suffix);
       flush();
       continue;
     }
@@ -245,6 +249,8 @@ export function layout(song, parsed = parseSong(song.text)) {
     });
     y += row.height;
   }
+  if (refine && !obstacles.length && !rows.some((row) => row.break))
+    balance(pages, PAGE.height - Math.max(margin, 24), size);
   const lastStickerPage = Math.max(-1, ...obstacles.map((box) => box.page));
   while (pages.length <= lastStickerPage) nextPage();
   return {
@@ -267,7 +273,7 @@ export function layout(song, parsed = parseSong(song.text)) {
 // two-column layout with the fewest pages, then the fewest broken lines, then
 // the largest size; wrapping is accepted when no size can avoid it. Never
 // shrink below 8 pt or force excess pages away.
-export function fitToPage(song) {
+function fitSettings(song) {
   const text = song.text;
   const parsed = parseSong(text);
   let bestTwoColumns;
@@ -275,7 +281,7 @@ export function fitToPage(song) {
     for (const columns of [1, 2]) {
       for (const margin of [10, 9, 8, 7, 6]) {
         const candidate = { ...song, text, fontSize, columns, margin };
-        const result = layout(candidate, parsed);
+        const result = layout(candidate, parsed, false);
         const pages = result.pages.length;
         if (pages === 1 && !result.wrapped)
           return { text, fontSize, columns, margin };
@@ -299,4 +305,64 @@ export function fitToPage(song) {
   }
   const { pages, wrapped, ...settings } = bestTwoColumns;
   return settings;
+}
+
+// External converters may infer column boundaries from Word tables or PDF
+// coordinates. Keep the original when reflow costs pages, wraps or type size.
+export function fitToPage(song) {
+  const fixed = fitSettings(song);
+  if (
+    !song.inferredColumns ||
+    !song.text.includes("{column}") ||
+    song.chordStickers?.length ||
+    song.text.includes("{new_page}")
+  )
+    return fixed;
+  const text = song.text
+    .replace(/^\{column\}$/gm, "")
+    .replace(/\n{3,}/g, "\n\n");
+  const flowing = fitSettings({ ...song, text });
+  const a = layout({ ...song, ...fixed }),
+    b = layout({ ...song, ...flowing });
+  if (
+    b.pages.length > a.pages.length ||
+    b.wrapped > a.wrapped ||
+    flowing.fontSize < fixed.fontSize
+  )
+    return fixed;
+  if (b.pages.length < a.pages.length || b.wrapped < a.wrapped) return flowing;
+  const cuts = stanzaCuts(a);
+  // Try a little less type or margin before introducing a new cut.
+  // Never go below the original fit, even on a very dense page.
+  if (stanzaCuts(b) > cuts) {
+    for (
+      let fontSize = flowing.fontSize;
+      fontSize >= fixed.fontSize;
+      fontSize -= 0.5
+    ) {
+      const option = { ...flowing, fontSize, margin: 6 };
+      const trial = layout({ ...song, ...option });
+      if (
+        trial.pages.length <= a.pages.length &&
+        trial.wrapped <= a.wrapped &&
+        stanzaCuts(trial) <= cuts &&
+        (fontSize > fixed.fontSize || unevenness(trial) < unevenness(a))
+      )
+        return option;
+    }
+    return fixed;
+  }
+  return flowing.fontSize > fixed.fontSize ||
+    stanzaCuts(b) < cuts ||
+    unevenness(b) < unevenness(a)
+    ? flowing
+    : fixed;
+}
+function unevenness(result) {
+  return result.pages.reduce((sum, { columns }) => {
+    const ends = columns
+      .filter((c) => c.length)
+      .map((c) => c.at(-1).y + c.at(-1).height);
+    return sum + (ends.length === 2 ? Math.abs(ends[0] - ends[1]) : 0);
+  }, 0);
 }

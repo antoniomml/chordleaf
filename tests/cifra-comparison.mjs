@@ -11,9 +11,10 @@ try {
     const { parseSong, fingerings, chordRE } = await import("/src/music.js");
     const url =
       "https://www.cifraclub.com/gilbert-osullivan/alone-again-naturally/";
-    const response = await fetch(
-      `/api/import-web?url=${encodeURIComponent(url)}`,
-    );
+    const response = await fetch("/api/import-web", {
+      method: "POST",
+      body: url,
+    });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     const source = new DOMParser()

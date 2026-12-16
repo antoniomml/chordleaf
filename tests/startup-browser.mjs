@@ -7,6 +7,7 @@ try {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       serviceWorkers: "block",
+      reducedMotion: locale === "es" ? "reduce" : "no-preference",
     });
     const page = await context.newPage();
     await page.addInitScript(() => {
@@ -21,14 +22,34 @@ try {
       }).observe({ type: "layout-shift", buffered: true });
     });
     // Keep the built entry on screen before the application initializes.
+    let release;
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
     await page.route("**/assets/index-*.js", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      await pending;
       await route.continue();
     });
-    await page.goto(
+    const navigation = page.goto(
       `${process.env.CHORDLEAF_URL || "http://localhost:5173"}/${locale}/`,
     );
+    const status = page.locator(".startup-status");
+    await status.waitFor({ timeout: 5000 });
+    assert.ok(await page.locator("#empty-new").isDisabled());
+    assert.match(
+      await status.innerText(),
+      locale === "es" ? /Preparando/ : /Loading/,
+    );
+    const retry = status.locator("a");
+    assert.ok(await retry.isHidden());
+    await retry.evaluate((link) =>
+      link.getAnimations().forEach((animation) => animation.finish()),
+    );
+    await retry.waitFor({ timeout: 2000 });
+    release();
+    await navigation;
     await page.locator("#empty-new:not([disabled])").waitFor();
+    assert.equal(await status.count(), 0);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
     const cls = await page.evaluate(() =>
@@ -45,6 +66,7 @@ try {
     assert.equal(await fallback.locator("#empty-state").isVisible(), true);
     assert.equal(await fallback.locator("#empty-new").isDisabled(), true);
     assert.ok(await fallback.locator("noscript").innerText());
+    assert.ok(await fallback.locator(".startup-status").isHidden());
     assert.ok((await fallback.locator(".intro-links a:visible").count()) >= 6);
     await noJS.close();
     console.log(

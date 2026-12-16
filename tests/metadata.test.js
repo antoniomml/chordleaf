@@ -17,7 +17,7 @@ test("sitemap uses content modification dates, independently of deployment time"
   const print = sitemap.match(
     /<url><loc>https:\/\/chordleaf.com\/en\/printable-chord-sheets\/<\/loc>(.*?)<\/url>/s,
   )?.[1];
-  assert.match(privacy, /<lastmod>2026-10-07<\/lastmod>/);
+  assert.match(privacy, /<lastmod>2026-12-14<\/lastmod>/);
   assert.match(print, /<lastmod>2026-09-25<\/lastmod>/);
   assert.equal(sitemap, buildSitemap(origin));
 });

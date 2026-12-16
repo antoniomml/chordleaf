@@ -26,6 +26,13 @@ function buildZip(entries) {
     header.writeUInt16LE(name.length, 26);
     header.writeUInt16LE(localExtra.length, 28);
     local.push(header, name, localExtra, data);
+    if (entry.descriptor) {
+      const trailer = Buffer.alloc(16);
+      trailer.writeUInt32LE(0x08074b50);
+      header.copy(trailer, 4, 14, 26);
+      header.fill(0, 14, 26);
+      local.push(trailer);
+    }
     const record = Buffer.alloc(46);
     record.writeUInt32LE(0x02014b50, 0);
     record.writeUInt16LE(20, 4);
@@ -38,7 +45,12 @@ function buildZip(entries) {
     record.writeUInt16LE(centralExtra.length, 30);
     record.writeUInt32LE(offset, 42);
     central.push(record, name, centralExtra);
-    offset += 30 + name.length + localExtra.length + data.length;
+    offset +=
+      30 +
+      name.length +
+      localExtra.length +
+      data.length +
+      (entry.descriptor ? 16 : 0);
   }
   const directory = Buffer.concat(central);
   const eocd = Buffer.alloc(22);
@@ -61,7 +73,7 @@ test("DOCX preflight accepts exported documents", async () => {
   await assert.doesNotReject(validateDocxArchive(await exportedDocx()));
 });
 
-test("DOCX preflight rejects ZIP64 and data descriptors", async () => {
+test("DOCX preflight rejects ZIP64 and missing data descriptors", async () => {
   const normal = buildZip([
     {
       name: "word/document.xml",
@@ -157,4 +169,41 @@ test("without DecompressionStream the declared-size checks still apply", async (
   } finally {
     globalThis.DecompressionStream = original;
   }
+});
+
+test("streamed DOCX requires a complete matching descriptor and bounded actual size", async () => {
+  const xml = Buffer.from("<w:document/>");
+  const entry = {
+    name: "word/document.xml",
+    data: deflateRawSync(xml),
+    uncompressed: xml.length,
+    flags: 0x808,
+    descriptor: true,
+  };
+  await validateDocxArchive(buildZip([entry]));
+  for (const offset of [0, 4, 8, 12]) {
+    const bytes = buildZip([entry]);
+    new Uint8Array(bytes)[
+      30 + entry.name.length + entry.data.length + offset
+    ] ^= 1;
+    await assert.rejects(validateDocxArchive(bytes));
+  }
+  await assert.rejects(
+    validateDocxArchive(buildZip([{ ...entry, uncompressed: 1 }])),
+  );
+});
+
+test("only unused local ZIP64 padding with matching 32-bit lengths is accepted", async () => {
+  const xml = Buffer.from("<w:document/>");
+  const extra = Buffer.alloc(20);
+  extra.writeUInt32LE(0x00100001);
+  const entry = {
+    name: "word/document.xml",
+    data: deflateRawSync(xml),
+    uncompressed: xml.length,
+    localExtra: extra,
+  };
+  await validateDocxArchive(buildZip([entry]));
+  extra[4] = 1;
+  await assert.rejects(validateDocxArchive(buildZip([entry])));
 });

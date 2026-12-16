@@ -1,5 +1,7 @@
 // Spanish source copy -> English UI copy. Song content is never translated.
 export default {
+  "Formato de enlace no admitido.": "Unsupported link format.",
+  "No se pudo leer el enlace.": "Could not read the link.",
   "Editar ejemplo": "Edit example",
   "Escribe la letra y añade acordes": "Write lyrics and add chords",
   "Desde un enlace compatible": "From a supported link",
@@ -118,6 +120,13 @@ export default {
   Exigente: "Demanding",
   Equilibrado: "Balanced",
   "Alinear acordes": "Align chords",
+  "Elige la letra de destino": "Choose a letter",
+  "Acorde ": "Chord ",
+  "Acorde anterior": "Previous chord",
+  "Acorde siguiente": "Next chord",
+  "Posición del acorde": "Chord position",
+  "Fin del verso": "End of verse",
+  "Salto de línea": "Line break",
   "Controles del acorde": "Chord controls",
   "Editar letra del verso": "Edit verse lyrics",
   Espacio: "Space",
@@ -574,8 +583,8 @@ export default {
     "Recovery copy downloaded. Keep the file and consult the recovery guide.",
   "Este PDF no tiene texto seleccionable. Necesita reconocimiento OCR antes de importarlo.":
     "This PDF has no selectable text. It needs OCR before importing.",
-  "PDF importado. Se han conservado el orden de las columnas y los saltos; puedes corregirlos en el editor con {column}.":
-    "PDF imported. Column order and breaks have been preserved; adjust them in the editor with {column}.",
+  "PDF importado. Revisa la distribución. Puedes fijar un salto de columna con {column}.":
+    "PDF imported. Check the layout. Use {column} to force a column break.",
   "ESTUDIO DE CANCIONES": "SONG WORKSPACE",
   "Tu música se queda contigo": "Your music stays with you",
   "Nueva canción": "New song",

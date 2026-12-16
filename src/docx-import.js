@@ -29,7 +29,7 @@ export function decodeDocx(buffer, { signal } = {}) {
     );
     signal?.addEventListener("abort", abort, { once: true });
     worker.onmessage = ({ data }) =>
-      data.error ? finish(null, new Error(t(data.error))) : finish(data.html);
+      data.error ? finish(null, new Error(t(data.error))) : finish(data);
     worker.onerror = () =>
       finish(null, new Error(t("No se pudo leer el documento Word.")));
     worker.postMessage(buffer, [buffer]);

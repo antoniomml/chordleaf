@@ -37,7 +37,7 @@ try {
   );
   await page.screenshot({ path: "artifacts/import-fit.png" });
   async function parseThroughUI(html, url, contentType = "text/html") {
-    await page.route("**/api/import-web?**", (route) =>
+    await page.route("**/api/import-web", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -61,7 +61,7 @@ try {
           return workspace.songs.find((s) => s.id === workspace.active);
         });
     if (invalid) await page.locator("#new-dialog .dialog-close").click();
-    await page.unroute("**/api/import-web?**");
+    await page.unroute("**/api/import-web");
     return result;
   }
   const cifra = await parseThroughUI(
@@ -304,7 +304,7 @@ try {
   assert.equal(parsed.ugEs.capo, 2);
   assert.ok(parsed.cuerda.text.includes("INTRO: [C] - [G]"));
   assert.ok(parsed.invalid);
-  await page.route("**/api/import-web?**", (route) =>
+  await page.route("**/api/import-web", (route) =>
     route.fulfill({
       status: 422,
       contentType: "application/json",
@@ -320,7 +320,7 @@ try {
     await page.locator("#import-error").textContent(),
     /error de descarga/,
   );
-  await page.unroute("**/api/import-web?**");
+  await page.unroute("**/api/import-web");
   await page.screenshot({ path: "artifacts/import-dialog.png" });
   if (process.env.CHORDLEAF_LIVE_IMPORTS) {
     for (const [name, url] of [
@@ -408,7 +408,7 @@ try {
     viewport: { width: 390, height: 844 },
   });
   await mobile.goto(process.env.CHORDLEAF_URL || "http://localhost:5173");
-  await mobile.route("**/api/import-web?**", (route) =>
+  await mobile.route("**/api/import-web", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",

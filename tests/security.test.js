@@ -64,9 +64,9 @@ test("oversized imports are rejected before file decoding", async () => {
 });
 test("Vercel adapter rejects unsupported methods and applies security headers", async () => {
   const res = response();
-  await handler({ url: "/api/import-web", method: "POST", headers: {} }, res);
+  await handler({ url: "/api/import-web", method: "PUT", headers: {} }, res);
   assert.equal(res.statusCode, 405);
-  assert.equal(res.headers.Allow, "GET");
+  assert.equal(res.headers.Allow, "GET, POST");
   assert.equal(res.headers["Cache-Control"], "no-store");
   assert.match(res.headers["Content-Security-Policy"], /script-src 'self'/);
   assert.match(
@@ -145,4 +145,75 @@ test("web import rate limit blocks bursts per client and recovers", async () => 
   bounded("y");
   bounded("z");
   assert.equal(bounded("x"), 0);
+});
+
+test("web imports accept text bodies, cap bytes and keep URLs out of error logs", async (t) => {
+  const { Readable } = await import("node:stream");
+  const link = "https://www.cifraclub.com/artist/private-song/?id=private";
+  const logs = t.mock.method(console, "error", () => {});
+  const requests = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, link);
+    return new Response("<pre>Demo</pre>", {
+      headers: { "content-type": "text/html" },
+    });
+  });
+  async function post(body, headers = {}) {
+    const req = Array.isArray(body) ? Readable.from(body) : { body };
+    Object.assign(req, {
+      method: "POST",
+      url: "/api/import-web",
+      headers: { "content-type": "text/plain;charset=UTF-8", ...headers },
+    });
+    const res = response();
+    await handler(req, res);
+    return res;
+  }
+  for (const body of [
+    link,
+    Buffer.from(link),
+    [link.slice(0, 12), link.slice(12)],
+  ]) {
+    const res = await post(body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).url, link);
+  }
+  assert.equal(
+    (await post(link, { "content-type": "application/json" })).statusCode,
+    415,
+  );
+  assert.equal(
+    (await post(link, { "sec-fetch-site": "cross-site" })).statusCode,
+    403,
+  );
+  assert.equal(
+    (await post(link, { "content-length": "4097" })).statusCode,
+    413,
+  );
+  assert.equal((await post("ñ".repeat(2050))).statusCode, 413);
+  assert.equal((await post(["a".repeat(4096), "b"])).statusCode, 413);
+  assert.equal(
+    (await post("https://unsupported.invalid/private-song")).statusCode,
+    422,
+  );
+  assert.equal(requests.mock.callCount(), 3);
+  requests.mock.mockImplementation(() => {
+    throw new Error(link);
+  });
+  const failure = await post(link);
+  assert.equal(failure.statusCode, 422);
+  assert.doesNotMatch(failure.body, /private-song/);
+  const legacy = response();
+  await handler(
+    { method: "GET", url: "/api/import-web?url=" + encodeURIComponent(link) },
+    legacy,
+  );
+  assert.equal(legacy.statusCode, 422);
+  assert.deepEqual(
+    logs.mock.calls.map((call) => call.arguments),
+    [
+      ["[web-import]", { provider: "unsupported", reason: "rejected" }],
+      ["[web-import]", { provider: "cifraclub", reason: "network" }],
+      ["[web-import]", { provider: "cifraclub", reason: "network" }],
+    ],
+  );
 });

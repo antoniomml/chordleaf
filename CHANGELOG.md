@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Select a chord on the sheet and tap a magnified letter to move it. Step through chords, adjust with arrow keys and undo on desktop or mobile.
+- Estimate spacing and tab stops for formatted Word chord rows. Keep literal columns in monospaced documents and plain text.
+- Recognize solfège chord rows and labelled progressions in imported documents. Align PDF chords using the printed anchor character and preserve isolated chords when reopening exported sheets.
+- Balance automatic columns and pages around stanza boundaries. Reconsider inferred PDF and Word columns during import while protecting explicit breaks and diagrams.
+- Preserve manual line breaks and additional table rows in Word imports. Validate streamed DOCX entries and tolerate unused size placeholders.
+- Label visible PDF runs so Chordleaf can distinguish instrumentals, chords, lyrics, columns and headers when reopening its own sheets. Normalize legacy punctuation and unusual spacing.
+- Add document conversion fixtures to browser CI and an optional local comparison command for private collections.
+- Show startup feedback and a reload link when the editor takes more than ten seconds to load.
+- Send import links in the request body and keep song URLs and raw exceptions out of application error logs.
 - Start blank songs and the example in Lyrics with an optional title. Prioritize writing, pasting and opening documents on desktop and mobile.
 - Label direct sheet editing, separate sharing from editable downloads and offer workspace backups from Recents with the last request date.
 - Let users paste chords and lyrics or open saved HTML in the same dialog when a site blocks a link import with HTTP 403.

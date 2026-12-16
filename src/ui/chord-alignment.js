@@ -1,3 +1,4 @@
+import { setupVerseGuide } from "./verse-guide.js";
 import { alignmentLine, moveAlignedChord } from "../chord-alignment.js";
 import { t } from "../i18n.js";
 import { parseSong } from "../music.js";
@@ -27,6 +28,8 @@ export function setupChordAlignment({
   const $ = (s) => tools.querySelector(s);
   for (const action of ["left", "right", "edit", "undo", "done"])
     $(`#sheet-alignment-${action}`).innerHTML = icon(action);
+  const guide = setupVerseGuide(tools, { move, step, navigate });
+  let choices = [];
   let owner,
     expected,
     layout,
@@ -81,18 +84,22 @@ export function setupChordAlignment({
     target.style.height = `${layout.size * 1.44}px`;
   }
   function selectedChord() {
-    return rows
-      .flatMap((row) =>
-        row.marks.map((m, ordinal) => ({
-          row,
-          m,
-          el: row.el.querySelectorAll(".sheet-chord")[ordinal],
-        })),
-      )
-      .find(
-        ({ row, m }) =>
-          row.index === selected?.index && m.rawIndex === selected.start,
-      );
+    return choices.find(
+      ({ row, m }) =>
+        row.index === selected?.index && m.rawIndex === selected.start,
+    );
+  }
+  function navigate(delta) {
+    if (!current() || !selected) return;
+    const chord = choices[choices.indexOf(selectedChord()) + delta];
+    if (chord && select(chord.el)) {
+      chord.el.scrollIntoView({
+        block: "center",
+        inline: "center",
+        behavior: "instant",
+      });
+      paintSelection();
+    }
   }
   function paintSelection() {
     pages
@@ -128,6 +135,13 @@ export function setupChordAlignment({
       : history.length > 0;
     $("#sheet-alignment-undo").disabled = !canUndo;
     tools.hidden = !enabled() || (!chord && !canUndo && !extraActive());
+    guide.refresh(
+      chord,
+      chord && model(),
+      chord && mark().at,
+      choices.indexOf(chord),
+      choices.length,
+    );
   }
   function select(el) {
     const row = rows.find((r) => r.el === el.closest(".song-line"));
@@ -257,6 +271,7 @@ export function setupChordAlignment({
     if (drag.destination) {
       const { row, column } = drag.destination;
       highlight(row, column);
+      guide.show(model(), drag.destination.at);
       // Keep the label's chosen central character over the destination cell.
       const rect = row.el.getBoundingClientRect(),
         cw = (layout.cw * rect.width) / row.width;
@@ -511,6 +526,13 @@ export function setupChordAlignment({
     rows = l.pages
       .flatMap((p) => p.columns.flat())
       .map((row, index) => ({ ...row, el: elements[index] }));
+    choices = rows.flatMap((row) => {
+      if (row.instrumental || !enabled()) return [];
+      const labels = row.el.querySelectorAll(".sheet-chord");
+      return row.marks.flatMap((m, i) =>
+        m.issue ? [] : [{ row, m, el: labels[i] }],
+      );
+    });
     rows.forEach((row) =>
       row.el.querySelectorAll(".sheet-chord[data-chord]").forEach((el) => {
         if (enabled()) {

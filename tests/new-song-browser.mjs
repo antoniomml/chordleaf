@@ -61,7 +61,7 @@ try {
   await page.locator("#tab-plus").click();
   await menu();
   await page.locator("#web").click();
-  await page.route("**/api/import-web?**", (route) =>
+  await page.route("**/api/import-web", (route) =>
     route.fulfill({
       status: 422,
       contentType: "application/json",
@@ -74,13 +74,13 @@ try {
   await page.locator("#new-dialog .dialog-close").click();
   await page.locator("#new").click();
   await menu();
-  await page.unroute("**/api/import-web?**");
+  await page.unroute("**/api/import-web");
   // Going back during a download must not create a song in the new screen.
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
-  await page.route("**/api/import-web?**", async (route) => {
+  await page.route("**/api/import-web", async (route) => {
     await gate;
     await route.fulfill({
       contentType: "application/json",
@@ -92,12 +92,12 @@ try {
   });
   await page.locator("#web").click();
   await page.locator("#web-url").fill("https://www.cifraclub.com/a/b/");
-  const request = page.waitForRequest("**/api/import-web?**");
+  const request = page.waitForRequest("**/api/import-web");
   await page.locator("#web-submit").click();
   await request;
   const before = await page.locator(".tab").count();
   const cancelled = page.waitForEvent("requestfailed", (request) =>
-    request.url().includes("/api/import-web?"),
+    request.url().endsWith("/api/import-web"),
   );
   await page.locator("#import-back").click();
   await menu();

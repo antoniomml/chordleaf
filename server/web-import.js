@@ -1,10 +1,10 @@
 import { securityHeaders } from "./security.js";
 import packageJson from "../package.json" with { type: "json" };
-import { LACUERDA_HOSTS, songUrl } from "../src/web-sources.js";
+import { LACUERDA_HOSTS, songUrl, webProvider } from "../src/web-sources.js";
 const MAX_BYTES = 3 * 1024 * 1024;
 const GENERIC_ERROR = "No se pudo descargar la canción.";
 const TIMEOUT_ERROR = "La web ha tardado demasiado. Vuelve a intentarlo.";
-/** Fixed copy that the client can translate; only the server logs details. */
+/** Fixed copy that the client can translate; raw errors stay out of responses and logs. */
 class ImportError extends Error {
   constructor(message, options) {
     super(message, options);
@@ -162,13 +162,53 @@ function clientKey(req) {
     "local"
   );
 }
+const MAX_LINK_BYTES = 4096;
+
+// Vercel may have decoded text/plain already. Node and Vite expose a stream.
+async function readLink(req) {
+  if (Number(req.headers["content-length"]) > MAX_LINK_BYTES) return null;
+  if (typeof req.body === "string" || Buffer.isBuffer(req.body))
+    return Buffer.byteLength(req.body) <= MAX_LINK_BYTES
+      ? req.body.toString()
+      : null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += Buffer.byteLength(chunk);
+    if (size > MAX_LINK_BYTES) {
+      req.resume();
+      return null;
+    }
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function logImportFailure(value, error) {
+  let provider = "unsupported";
+  try {
+    provider = webProvider(songUrl(value).hostname);
+  } catch {
+    // Never log arbitrary hostnames or the original exception.
+  }
+  const reason =
+    error instanceof ImportError
+      ? error.code === "SOURCE_FORBIDDEN"
+        ? "blocked"
+        : "rejected"
+      : publicImportError(error) === TIMEOUT_ERROR
+        ? "timeout"
+        : "network";
+  console.error("[web-import]", { provider, reason });
+}
+
 export async function webImportMiddleware(req, res, next) {
   if (req.url?.split("?", 1)[0] !== "/api/import-web") return next();
   securityHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
+  if (req.method !== "GET" && req.method !== "POST") {
+    res.setHeader("Allow", "GET, POST");
     res.statusCode = 405;
     res.end(JSON.stringify({ error: "Método no permitido." }));
     return;
@@ -220,21 +260,41 @@ export async function webImportMiddleware(req, res, next) {
     );
     return;
   }
-  const request = new URL(req.url, "http://localhost");
+  let value;
+  if (req.method === "POST") {
+    if (
+      req.headers?.["content-type"]?.split(";")[0].trim().toLowerCase() !==
+      "text/plain"
+    ) {
+      res.statusCode = 415;
+      res.end(JSON.stringify({ error: "Formato de enlace no admitido." }));
+      return;
+    }
+    try {
+      value = await readLink(req);
+    } catch {
+      res.statusCode = 400;
+      res.end(JSON.stringify({ error: "No se pudo leer el enlace." }));
+      return;
+    }
+    if (value === null) {
+      res.statusCode = 413;
+      res.end(JSON.stringify({ error: "El enlace es demasiado largo." }));
+      return;
+    }
+  } else {
+    // Older installed PWAs still send the link in the query string.
+    value = new URL(req.url, "http://localhost").searchParams.get("url");
+  }
   try {
-    const data = await fetchSongPage(request.searchParams.get("url"));
+    const data = await fetchSongPage(value);
     const body = JSON.stringify(data);
     // JSON escaping can make a 3 MiB HTML page exceed Vercel's response limit.
     if (Buffer.byteLength(body) > 4 * 1024 * 1024)
       throw new ImportError("La página es demasiado grande para importarla.");
     res.end(body);
   } catch (error) {
-    const target = (request.searchParams.get("url") || "").replace(
-      /[\r\n\t]/g,
-      " ",
-    );
-    // Keep the literal first so a crafted URL cannot act as a format string.
-    console.error("[web-import]", target.slice(0, 500), error);
+    logImportFailure(value, error);
     res.statusCode = 422;
     res.end(
       JSON.stringify({

@@ -846,7 +846,7 @@ const pairPrivacy = {
         h: "Qué pasa por el servidor",
         p: [
           "La mayoría de funciones no tocan la red: escribir, colocar acordes, maquetar, transportar y exportar se ejecuta en el navegador. Las excepciones son la descarga de la aplicación, la importación web y las descargas de modelos de audio que solicites.",
-          "Cuando importas por enlace, el servidor descarga la página pública para que tu navegador no tenga que hacerlo y registra en los logs técnicos la URL solicitada y, si algo falla, el error. Ese registro lo conserva el proveedor de alojamiento según su política y se usa para diagnosticar fallos o abusos, no para identificarte.",
+          "Al importar, el editor envía el enlace al servidor en el cuerpo de la petición. El servidor descarga la página pública. Si falla, Chordleaf registra el proveedor y el tipo de error sin copiar el enlace. El alojamiento y la web de origen pueden conservar registros técnicos según sus propias políticas. Las versiones anteriores del editor pueden incluir el enlace en la dirección de la petición.",
           "Pegar contenido o abrir un HTML guardado se procesa solo en tu dispositivo. Abrir la página original conecta tu navegador con ese proveedor, cuya política de privacidad se aplica. El acceso al portapapeles sólo se solicita cuando eliges Pegar del portapapeles; si no lo permites, puedes pegar el texto en el editor.",
           "El limitador de peticiones cuenta solicitudes por dirección para evitar abusos. No se asocia a ninguna identidad y no se usa con fines publicitarios.",
           "El resto del sitio es estático: no hay base de datos de usuarios, ni API de canciones, ni panel de administración que consultar. Los archivos que ves se sirven tal cual y las canciones que escribes nunca llegan a esa infraestructura.",
@@ -936,7 +936,7 @@ const pairPrivacy = {
         h: "What touches the server",
         p: [
           "Most features never use the network: writing, placing chords, layout, transposition and export all run in the browser. The exceptions are downloading the app, web imports and explicitly requested audio-model downloads.",
-          "When you import a link, the server fetches the public page so your browser does not have to, and technical logs record the requested URL and any error. The hosting provider keeps those logs under its own policy; they are used to diagnose failures or abuse, not to identify you.",
+          "When you import a link, the editor sends it in the request body. The server fetches the public page. On failure, Chordleaf logs the provider and error category without copying the link. The host and source website may keep technical logs under their own policies. Older versions of the editor may include the link in the request URL.",
           "Pasting page content or opening saved HTML uses local processing only. Opening the source page contacts that provider directly from your browser; its own privacy policy applies. Clipboard access is requested only when you choose Paste from clipboard; if you decline, you can paste the text into the editor.",
           "A rate limiter counts requests per address to prevent abuse. It is not linked to any identity and is not used for advertising.",
           "The rest of the site is static: there is no user database, no song API and no admin panel to query. The files you see are served as they are, and the songs you write never reach that infrastructure.",

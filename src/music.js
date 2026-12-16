@@ -183,6 +183,7 @@ export function parseSong(text) {
       !p.lyric.trim() &&
       i + 1 < lines.length &&
       lines[i + 1].trim() &&
+      !/^\s*\{(?:column|new_page)\}\s*$/.test(lines[i + 1]) &&
       !lines[i + 1].includes("[")
     ) {
       p.lyric = lines[++i];
