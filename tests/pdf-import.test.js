@@ -33,7 +33,11 @@ test("same-line artist does not merge two PDF columns", () => {
   assert.ok(
     s.text.indexOf("{column}") > s.text.lastIndexOf("First column verse"),
   );
-  assert.ok(s.text.indexOf("Second column verse") > s.text.indexOf("{column}"));
+  const right = parseSong(s.text.split("{column}")[1]).find(
+    (l) => l.marks.length,
+  );
+  assert.equal(right.lyric, "Second column verse");
+  assert.equal(right.marks[0].at, 1);
   assert.ok(s.text.startsWith("[C] | [E5+] | [F#m7b5]"));
 });
 test("augmented and altered chords are music, including instrumentals", () => {
@@ -118,4 +122,110 @@ test("split CAPO label and number are metadata, not artist or lyrics", () => {
   assert.equal(s.artist, "Artist");
   assert.equal(s.capo, 0);
   assert.equal(s.text, "[C]The verse");
+});
+
+test("a single instrumental chord never consumes the next page or column break", () => {
+  for (const type of ["column", "new_page"]) {
+    const lines = parseSong("[C]\n{" + type + "}\n[Am]Viento");
+    assert.equal(lines.length, 3);
+    assert.equal(lines[0].lyric, "");
+    assert.equal(lines[1].break, true);
+    assert.equal(lines[2].lyric, "Viento");
+  }
+});
+
+test("verses above the first chord are not truncated into the artist field", () => {
+  const items = [
+    item("Paseo", 20, 23, 16),
+    item("Paseo", 20, 54, 10),
+    item("La tarde se queda en el camino y guarda los colores", 20, 70, 10),
+    item("Canta la brisa bajo las ventanas de las casas", 20, 84, 10),
+    item("Sigue la sombra hasta el río", 20, 98, 10),
+    item("Am", 20, 113, 10),
+    item("Final de la canción", 20, 126, 10),
+  ];
+  const song = parsePdfPages([{ width: 595, height: 842, items }], "fallback");
+  assert.equal(song.title, "Paseo");
+  assert.equal(song.artist, "");
+  for (const verse of items.slice(1, 5))
+    assert.ok(song.text.includes(verse.text));
+  assert.match(song.text, /\[Am\]Final/);
+});
+
+test("proportional chord labels project their central character onto the verse", () => {
+  const chord = { ...item("F#m", 10, 150), width: 28, advances: [0, 0.5, 0.7] };
+  const lyric = {
+    ...item("Camino", 10, 162),
+    width: 30,
+    advances: [0, 0.2, 0.47, 0.63, 0.75, 0.9],
+  };
+  const song = parsePdfPages(
+    [{ width: 595, height: 842, items: [chord, lyric] }],
+    "test",
+  );
+  assert.equal(song.text, "Ca[F#m]mino");
+});
+
+test("adjacent section lists are independent of the following verse", () => {
+  const song = parsePdfPages(
+    [
+      {
+        width: 595,
+        height: 842,
+        items: [
+          item("Estrofa: Am – G", 10, 150),
+          item("Estribillo: F – C", 231, 150),
+          item("Otra mañana", 10, 162),
+        ],
+      },
+    ],
+    "test",
+  );
+  assert.equal(
+    song.text,
+    "Estrofa: [Am] – [G]\nEstribillo: [F] – [C]\nOtra mañana",
+  );
+});
+
+test("Spanish roots, extensions and basses preserve the printed notation", () => {
+  const song = parsePdfPages(
+    [
+      {
+        width: 595,
+        height: 842,
+        items: [
+          item("SOL", 10, 150),
+          item("LAm7/MI", 62.8, 150),
+          item("Una mañana de verano", 10, 162),
+        ],
+      },
+    ],
+    "test",
+  );
+  assert.equal(song.notation, "latin");
+  assert.equal(song.text, "U[G]na mañana de [Am7/E]verano");
+});
+
+test("touching PDF runs preserve the whole instrumental progression", () => {
+  const items = [
+    item("C", 10, 150),
+    item("–", 14.8, 150),
+    item("Em", 19.6, 150),
+    item("Nuevo verso", 10, 162),
+  ];
+  assert.equal(
+    parsePdfPages([{ width: 595, height: 842, items }], "test").text,
+    "[C] – [Em]\nNuevo verso",
+  );
+});
+test("chords mapped to the same syllable keep their reading order", () => {
+  const items = [
+    item("C", 10, 150),
+    item("D", 15, 150),
+    item("Otra vez", 30, 162),
+  ];
+  assert.equal(
+    parsePdfPages([{ width: 595, height: 842, items }], "test").text,
+    "[C][D]Otra vez",
+  );
 });

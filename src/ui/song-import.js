@@ -122,7 +122,13 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
         ),
       );
     const s = create({ ...data, dirty: true });
-    Object.assign(s, await fitSong(s, { signal: importSignal }));
+    Object.assign(
+      s,
+      await fitSong(
+        { ...s, inferredColumns: data.inferredColumns },
+        { signal: importSignal },
+      ),
+    );
     importSignal.throwIfAborted();
     if (generation !== importGeneration || !$("#new-dialog").open) return;
     $("#new-dialog").close();

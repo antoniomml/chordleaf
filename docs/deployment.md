@@ -59,7 +59,7 @@ On September 26, 2026, the existing Vercel project rule **Limit song imports** w
 
 - Open the editor at desktop and phone widths in English and Spanish. Switch language after an edit and confirm the song stays intact.
 - Import an invented TXT, a selectable PDF and a DOCX. Export each format, reload, and check the saved song.
-- Confirm `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, the long cache for fonts, logo, icons and the social preview, hashed asset caching, and JSON errors from `/api/import-web` (405 for POST, 422 for invalid URLs after activation).
+- Confirm `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, the long cache for fonts, logo, icons and the social preview, hashed asset caching, and JSON errors from `/api/import-web` (405 for PUT, 415 for POST without text/plain, 422 for invalid URLs after activation).
 - Confirm that `/src/app.js` and unknown paths return 404, rather than publishing source files or returning HTML for the API.
 - Run Lighthouse against the deployed preview; verify canonical/robots/sitemap on the final domain and add an absolute social-preview image URL.
 - Check Safari/iPhone and Firefox as well as Chromium. Test keyboard navigation, 200% zoom and a screen reader.

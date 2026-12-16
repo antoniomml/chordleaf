@@ -28,6 +28,10 @@ export function renderStartupEntry(locale) {
         '<figure id="entry-sheet" class="entry-sheet" aria-hidden="true"></figure>',
         `<figure id="entry-sheet" class="entry-sheet" aria-hidden="true">${entrySheetMarkup(locale)}</figure>`,
       )
+      .replace(
+        '<p class="offline-state" data-offline-state role="status" hidden></p>',
+        `<p class="offline-state startup-status" role="status">${locale === "es" ? "Preparando el editor…" : "Loading the editor…"} <a href="">${locale === "es" ? "Volver a cargar" : "Reload"}</a></p>`,
+      )
       .replace(/<button\b/g, "<button disabled")
       .replace(
         '<span id="language-label">ES</span>',

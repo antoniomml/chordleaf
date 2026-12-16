@@ -31,7 +31,10 @@ try {
     }),
   };
   let apiCalls = 0;
-  await page.route("**/api/import-web?**", (route) => {
+  await page.route("**/api/import-web", (route) => {
+    assert.equal(route.request().method(), "POST");
+    assert.equal(new URL(route.request().url()).search, "");
+    assert.ok(route.request().postData().startsWith("https://"));
     apiCalls++;
     return route.fulfill(response);
   });

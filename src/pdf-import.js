@@ -1,17 +1,14 @@
 import { t } from "./i18n.js";
-import { chordRE, unresolvedChordRE } from "./music.js";
-const separatorRE = /^(?:[|:–—−\-]+|\(?(?:[x×]\d{1,2}|\d{1,2}[x×])\)?)$/i;
-const cleanChord = (t) => t.replace(/[\[\]]/g, "");
-const chordToken = (t) =>
-  chordRE.test(cleanChord(t)) || unresolvedChordRE.test(cleanChord(t));
+import { chordAnchorOffset } from "./chord-spacing.js";
+import {
+  chordRow,
+  importedChord,
+  progression,
+  usesLatin,
+  separatorRE,
+} from "./import-chords.js";
+export { chordRow };
 const tokens = (t) => [...t.matchAll(/\S+/g)];
-export function chordRow(items) {
-  const ts = items.flatMap((i) => tokens(i.text));
-  return (
-    ts.some((t) => chordToken(t[0])) &&
-    ts.every((t) => chordToken(t[0]) || separatorRE.test(t[0]))
-  );
-}
 function rowsOf(items) {
   const rows = [];
   for (const i of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
@@ -53,13 +50,18 @@ function joinItems(items) {
   }
   return { text, positions };
 }
-function standalone(items) {
-  const joined = joinItems(items).text;
-  return joined.replace(/\S+/g, (t) =>
-    chordRE.test(cleanChord(t)) ? `[${cleanChord(t)}]` : t,
-  );
+function standalone(items, latin) {
+  // Each run has already passed chordRow. Adjacent runs can touch
+  // (especially dashes) without being part of the same chord name.
+  return items
+    .map((item) => item.text.trim())
+    .join(" ")
+    .replace(/\S+/g, (token) => {
+      const name = importedChord(token, latin);
+      return name ? `[${name}]` : token;
+    });
 }
-function readColumn(items) {
+function readColumn(items, latin) {
   const rows = rowsOf(items);
   const gaps = rows
     .slice(1)
@@ -71,22 +73,30 @@ function readColumn(items) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i],
       next = rows[i + 1],
-      isChords = chordRow(row.items);
+      isChords = chordRow(row.items, latin);
     if (
       isChords &&
       next &&
-      !chordRow(next.items) &&
+      !chordRow(next.items, latin) &&
+      !progression(joinItems(next.items).text, latin) &&
       next.y - row.y < step * 1.65 &&
-      !row.items.some((it) => /[|]/.test(it.text))
+      !row.items.some((it) =>
+        tokens(it.text).some((t) => separatorRE.test(t[0])),
+      )
     ) {
       const lyric = joinItems(next.items),
         marks = [];
       for (const it of row.items)
         for (const t of tokens(it.text)) {
-          if (!chordRE.test(cleanChord(t[0]))) continue;
+          const chord = importedChord(t[0], latin);
+          if (!chord) continue;
+          // Project the same character used by the renderer, accounting
+          // for variable glyph widths rather than using the label's edge.
+          const anchor =
+            t.index + chordAnchorOffset(t[0].replace(/[\[\]?]/g, ""));
           const x =
             it.x +
-            (it.advances?.[t.index] ?? t.index / it.text.length) * it.width;
+            (it.advances?.[anchor] ?? anchor / it.text.length) * it.width;
           let at = 0;
           for (let j = 1; j < lyric.positions.length; j++)
             if (
@@ -100,19 +110,34 @@ function readColumn(items) {
           if (x >= right - cell * 0.4)
             at =
               lyric.text.length + Math.max(0, Math.round((x - right) / cell));
-          marks.push({ at, chord: cleanChord(t[0]) });
+          marks.push({ at, chord });
         }
       lyric.text = lyric.text.padEnd(
         Math.max(lyric.text.length, ...marks.map((m) => m.at)),
         " ",
       );
-      for (const m of marks.sort((a, b) => b.at - a.at))
+      for (const m of marks.reverse().sort((a, b) => b.at - a.at))
         lyric.text =
           lyric.text.slice(0, m.at) + `[${m.chord}]` + lyric.text.slice(m.at);
       out.push(lyric.text);
       i++;
-    } else
-      out.push(isChords ? standalone(row.items) : joinItems(row.items).text);
+    } else {
+      // Two labelled progressions can share a baseline above the verses.
+      const sections =
+        row.items.length > 1
+          ? row.items.map((item) => progression(item.text, latin))
+          : [];
+      if (sections.length && sections.every(Boolean)) {
+        out.push(...sections);
+      } else {
+        const text = joinItems(row.items).text;
+        out.push(
+          isChords
+            ? standalone(row.items, latin)
+            : (progression(text, latin) ?? text),
+        );
+      }
+    }
     if (rows[i + 1]) {
       const blanks = Math.max(
         0,
@@ -125,8 +150,10 @@ function readColumn(items) {
 }
 // Column detection uses repeated left edges of lyric rows, not every chord's x.
 // A long verse may cross the gutter without turning the page into one column.
-function columnSplit(items, width) {
-  const lyric = items.filter((i) => !chordRow([i]) && i.text.trim().length > 6);
+function columnSplit(items, width, latin) {
+  const lyric = items.filter(
+    (i) => !chordRow([i], latin) && i.text.trim().length > 6,
+  );
   const clusters = [];
   for (const i of lyric) {
     let c = clusters.find((c) => Math.abs(c.x - i.x) < 5);
@@ -150,6 +177,7 @@ export function parsePdfPages(pages, fallback) {
   let title = "",
     artist = "",
     capo = 0;
+  const latin = usesLatin(pages.flatMap((p) => p.items.map((i) => i.text)));
   const headerTexts = new Set();
   let fontSize = 10,
     margin = 10,
@@ -188,36 +216,58 @@ export function parsePdfPages(pages, fallback) {
           Math.round((Math.min(...items.map((i) => i.x)) * 25.4) / 72),
         ),
       );
-      const firstMusic = initialRows.find((r) => chordRow(r.items));
-      const header = initialRows.filter(
-        (r) => r.y < (firstMusic?.y ?? p.height * 0.15) && r.y < p.height * 0.2,
+      // A Word sheet can start with several verses, an intro or both
+      // columns before the first recognizable chord. Never pour that whole
+      // region into the bounded title/artist fields.
+      const first = initialRows.find((row) =>
+        row.items.some((i) => !metadataItems.has(i)),
       );
-      const candidate = header
-        .flatMap((r) => r.items)
-        .filter((i) => !metadataItems.has(i) && !/capo|cejilla/i.test(i.text))
-        .sort((a, b) => b.size - a.size || a.y - b.y)[0];
-      if (candidate) {
-        const titleItems = header
-          .flatMap((r) => r.items)
-          .filter(
-            (i) =>
-              Math.abs(i.size - candidate.size) < 0.6 &&
-              !metadataItems.has(i) &&
-              !/capo|cejilla/i.test(i.text),
-          );
-        title = joinItems(titleItems).text.trim();
-        titleItems.forEach((i) => headerTexts.add(i.text));
-        const artistItems = header
-          .flatMap((r) => r.items)
-          .filter(
-            (i) =>
-              !headerTexts.has(i.text) &&
-              !metadataItems.has(i) &&
-              !/capo|cejilla/i.test(i.text),
-          );
-        artist = joinItems(artistItems).text.trim();
-        artistItems.forEach((i) => headerTexts.add(i.text));
+      if (
+        first &&
+        first.y < p.height * 0.15 &&
+        !chordRow(first.items, latin) &&
+        !progression(joinItems(first.items).text, latin) &&
+        !first.items.some((it) => progression(it.text, latin))
+      ) {
+        const candidates = first.items.filter(
+          (i) => !metadataItems.has(i) && !/capo|cejilla/i.test(i.text),
+        );
+        const size = Math.max(...candidates.map((i) => i.size));
+        const titleItems = candidates.filter((i) => size - i.size < 0.6);
+        const heading = joinItems(titleItems).text.trim();
+        if (
+          heading &&
+          heading.length <= 90 &&
+          (size > body + 0.6 ||
+            (candidates.length === 1 && heading.length <= 55))
+        ) {
+          title = heading;
+          titleItems.forEach((i) => metadataItems.add(i));
+          let artistItems = candidates.filter((i) => !metadataItems.has(i));
+          const next = initialRows[initialRows.indexOf(first) + 1];
+          if (
+            !artistItems.length &&
+            next &&
+            next.y - first.y < 2 * size &&
+            !chordRow(next.items, latin) &&
+            !progression(joinItems(next.items).text, latin) &&
+            next.items.every(
+              (i) =>
+                i.size > body + 0.6 &&
+                i.size < size - 0.6 &&
+                !metadataItems.has(i) &&
+                !/capo|cejilla/i.test(i.text),
+            )
+          )
+            artistItems = next.items;
+          const byline = joinItems(artistItems).text.trim();
+          if (byline.length <= 100) {
+            artist = byline;
+            artistItems.forEach((i) => metadataItems.add(i));
+          }
+        }
       }
+      for (const item of metadataItems) headerTexts.add(item.text);
     }
     items = items.filter((i) => {
       if (metadataItems.has(i)) return false;
@@ -227,16 +277,16 @@ export function parsePdfPages(pages, fallback) {
         return false;
       }
       return (
-        !(headerTexts.has(i.text) && i.y < p.height * 0.2) &&
+        !(pageIndex > 0 && headerTexts.has(i.text) && i.y < p.height * 0.2) &&
         !(/^\d+$/.test(i.text.trim()) && i.y > p.height * 0.9)
       );
     });
-    const split = columnSplit(items, p.width);
+    const split = columnSplit(items, p.width, latin);
     if (split) columns = 2;
     const groups = split
       ? [items.filter((i) => i.x < split), items.filter((i) => i.x >= split)]
       : [items];
-    const parsed = groups.map(readColumn);
+    const parsed = groups.map((group) => readColumn(group, latin));
     for (let c = 0; c < parsed.length; c++) {
       if (all.length) all.push("{column}");
       if (c && parsed[c].start > parsed[0].start) {
@@ -261,9 +311,10 @@ export function parsePdfPages(pages, fallback) {
     columns,
     fontSize,
     margin,
+    ...(latin ? { notation: "latin" } : {}),
     text: all.join("\n").trimEnd(),
     notice: t(
-      "PDF importado. Se han conservado el orden de las columnas y los saltos; puedes corregirlos en el editor con {column}.",
+      "PDF importado. Revisa la distribución. Puedes fijar un salto de columna con {column}.",
     ),
   };
 }

@@ -1,3 +1,4 @@
+import { marked, PDF_CREATOR, printable, readSheet } from "./pdf-structure.js";
 import { readPdfContent } from "./import-limits.js";
 import { decodeDocx } from "./docx-import.js";
 import { t } from "./i18n.js";
@@ -9,7 +10,13 @@ import {
 } from "./song-state.js";
 import { stickerPng, stickerGeometry } from "./dictionary.js";
 import { layout, PAGE } from "./layout.js";
-import { chordRE, unresolvedChordRE } from "./music.js";
+import {
+  wordProjector,
+  importedChord,
+  progression,
+  usesLatin,
+  separatorRE,
+} from "./import-chords.js";
 import { parsePdfPages, chordRow } from "./pdf-import.js";
 import { registerPdfFonts } from "./fonts.js";
 import { chordAnchorOffset } from "./chord-spacing.js";
@@ -167,6 +174,7 @@ export async function exportSong(song, type) {
     const pdf = new jsPDF({ unit: "pt", format: "a4" });
     await registerPdfFonts(pdf);
     pdf.setProperties({
+      creator: PDF_CREATOR,
       title: song.title,
       author: song.artist,
     });
@@ -177,36 +185,53 @@ export async function exportSong(song, type) {
         pdf.setFont("GoogleSansCode", "bold");
         pdf.setFontSize(l.header.titleSize);
         l.titleLines.forEach((line, index) =>
-          pdf.text(line, l.margin, l.margin + 16 + index * 20),
+          marked(pdf, "Title", () =>
+            pdf.text(printable(line), l.margin, l.margin + 16 + index * 20),
+          ),
         );
         pdf.setFont("GoogleSansCode", "normal");
         pdf.setFontSize(l.header.artistSize);
         l.header.artistLines.forEach((line, index) =>
-          pdf.text(
-            line,
-            l.margin + l.header.artistX,
-            l.margin + l.header.artistY + index * 16,
+          marked(pdf, "Artist", () =>
+            pdf.text(
+              printable(line),
+              l.margin + l.header.artistX,
+              l.margin + l.header.artistY + index * 16,
+            ),
           ),
         );
         pdf.setFontSize(11);
         if (song.capo > 0)
-          pdf.text(`CAPO ${song.capo}`, l.margin, l.margin + l.header.capoY);
+          marked(pdf, "Capo", () =>
+            pdf.text(`CAPO ${song.capo}`, l.margin, l.margin + l.header.capoY),
+          );
       }
-      for (const column of page.columns)
+      for (const column of page.columns) {
+        if (!column.length) continue;
+        marked(pdf, "Column", () => {});
         for (const row of column) {
           pdf.setFont("GoogleSansCode", "bold");
           pdf.setFontSize(l.size);
           pdf.setTextColor("#111111");
           for (const m of row.marks)
-            pdf.text(
-              m.chord,
-              row.x + m.x * l.cw,
-              row.y + l.size + (m.lane || 0) * l.size * 1.44,
+            marked(pdf, m.autoDash ? "AutoChord" : "Chord", () =>
+              pdf.text(
+                m.chord,
+                row.x + m.x * l.cw,
+                row.y + l.size + (m.lane || 0) * l.size * 1.44,
+              ),
             );
           pdf.setFont("GoogleSansCode", "normal");
           pdf.setTextColor("#111111");
-          pdf.text(row.lyric, row.x, row.y + l.size + row.lyricOffset);
+          marked(pdf, row.instrumental ? "Instrumental" : "Lyric", () =>
+            pdf.text(
+              printable(row.lyric),
+              row.x,
+              row.y + l.size + row.lyricOffset,
+            ),
+          );
         }
+      }
       if (song.showBrand !== false) {
         pdf.setFont("GoogleSansCode", "normal");
         pdf.setFontSize(7);
@@ -495,24 +520,17 @@ export async function exportSong(song, type) {
   });
   download(await Packer.toBlob(doc), name + ".docx");
 }
-const sectionPrefixRE =
-  /^(\s*(?:intro|outro|coro|estribillo|chorus|verse|verso|estrofa|puente|bridge|solo|interludio|interlude|instrumental|riff|final|pre-?coro|pre-?chorus)(?:\s*\(?[x×]?\d{1,2}[x×]?\)?)?\s*:\s*)(\S.*)$/iu;
-function alignText(lines) {
+function alignText(lines, latin, project) {
   const out = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const section = line.match(sectionPrefixRE);
-    if (section && !line.includes("[") && chordRow([{ text: section[2] }])) {
-      out.push(
-        section[1] +
-          section[2].replace(/\S+/g, (c) =>
-            chordRE.test(c) || unresolvedChordRE.test(c) ? `[${c}]` : c,
-          ),
-      );
+    const section = progression(line, latin);
+    if (section) {
+      out.push(section);
       continue;
     }
     const matches = [...line.matchAll(/\S+/g)];
-    if (chordRow([{ text: line }])) {
+    if (chordRow([{ text: line }], latin)) {
       // Brackets already express explicit chords. Preserve instrumental rows
       // rather than attaching them to an unrelated following verse.
       if (/\[[^\]]+\]/.test(line) && !/\[\?/.test(line)) {
@@ -523,18 +541,20 @@ function alignText(lines) {
       if (
         next.trim() &&
         !/^\s*(?:\{.*\}|\[[^\]]+\])(?:\s|$)/.test(next) &&
-        !matches.some((m) =>
-          /^(?:[|:–—−-]+|\(?(?:[x×]\d{1,2}|\d{1,2}[x×])\)?)$/i.test(m[0]),
-        ) &&
-        !chordRow([{ text: next }])
+        !matches.some((m) => separatorRE.test(m[0])) &&
+        !progression(next, latin) &&
+        !chordRow([{ text: next }], latin)
       ) {
         let lyric = next;
+        const toVerse = project?.(line, next);
         for (const m of matches.reverse()) {
-          const chord = m[0].replace(/[\[\]]/g, "");
-          if (!chordRE.test(chord) && !unresolvedChordRE.test(chord)) continue;
+          const printed = m[0].replace(/[\[\]]/g, "");
+          const chord = importedChord(printed, latin);
+          if (!chord) continue;
           // Plain chord rows specify the label's left edge; inline tokens
           // specify its middle character. Preserve the printed column.
-          const at = m.index + chordAnchorOffset(chord.replace(/^\?/, ""));
+          const index = m.index + chordAnchorOffset(printed.replace(/^\?/, ""));
+          const at = toVerse ? toVerse(index) : index;
           lyric =
             lyric.padEnd(at, " ").slice(0, at) + `[${chord}]` + lyric.slice(at);
         }
@@ -543,10 +563,8 @@ function alignText(lines) {
       } else
         out.push(
           line.replace(/\S+/g, (c) => {
-            const name = c.replace(/[\[\]]/g, "");
-            return chordRE.test(name) || unresolvedChordRE.test(name)
-              ? `[${name}]`
-              : c;
+            const name = importedChord(c, latin);
+            return name ? `[${name}]` : c;
           }),
         );
     } else out.push(line);
@@ -565,7 +583,7 @@ export function titleCase(value = "") {
       (_, prefix, letter) => prefix + "'" + letter.toLocaleUpperCase(),
     );
 }
-export function importText(text, fallback) {
+export function importText(text, fallback, project) {
   if (text.length > MAX_TEXT_LENGTH)
     throw new Error(
       t(
@@ -607,11 +625,14 @@ export function importText(text, fallback) {
     song.capo = Number(lines[capo].match(/\d+/)[0]);
     lines.splice(capo, 1);
   }
-  song.text = alignText(lines).replace(/^\n+|\n+$/g, "");
+  const latin = usesLatin(lines);
+  if (latin) song.notation = "latin";
+  song.text = alignText(lines, latin, project).replace(/^\n+|\n+$/g, "");
   song.title = titleCase(song.title);
   song.artist = titleCase(song.artist);
   return song;
 }
+const legacyPunctuation = "€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ";
 export async function importFile(file, { signal } = {}) {
   signal?.throwIfAborted();
   if (file.size > MAX_FILE_BYTES)
@@ -623,33 +644,51 @@ export async function importFile(file, { signal } = {}) {
   if (ext === "docx") {
     const buffer = await file.arrayBuffer();
     signal?.throwIfAborted();
-    const value = await decodeDocx(buffer, { signal });
+    const { html: value, family } = await decodeDocx(buffer, { signal });
     const html = new DOMParser().parseFromString(value, "text/html");
     const lines = [];
-    let columns = 1;
+    let columns = 1,
+      explicitBreaks = false;
+    // Word uses both paragraphs and manual breaks within a paragraph.
+    // textContent alone would merge the chord row into the following verse.
+    for (const br of html.querySelectorAll("br")) br.replaceWith("\n");
+    function readBlock(block) {
+      for (const line of block.textContent.split("\n")) {
+        if (/^\s*\{(?:column|column_break|colb|new_page)\}/i.test(line))
+          explicitBreaks = true;
+        lines.push(line.trim() ? line : "");
+      }
+    }
     function readParagraphs(root) {
-      for (const p of root.querySelectorAll("p,h1,h2,h3"))
-        lines.push(p.textContent.trim() ? p.textContent : "");
+      for (const p of root.querySelectorAll("p,h1,h2,h3")) readBlock(p);
     }
     for (const block of html.body.children) {
       if (block.tagName === "TABLE") {
-        const cells = [...block.querySelectorAll("tr:first-child > td")].filter(
-          (c) => c.textContent.trim(),
+        const cells = [...block.querySelectorAll("tr > td, tr > th")].filter(
+          (c) => c.closest("table") === block && c.textContent.trim(),
         );
-        if (cells.length > 1) columns = 2;
+        const sideBySide =
+          cells.length === 2 &&
+          cells[0].parentElement === cells[1].parentElement;
+        if (sideBySide) columns = 2;
         cells.forEach((cell, index) => {
-          if (index) lines.push("{column}");
+          if (index && sideBySide) lines.push("{column}");
           readParagraphs(cell);
         });
-      } else lines.push(block.textContent.trim() ? block.textContent : "");
+      } else readBlock(block);
     }
     let title = fallback,
       artist = "";
+    const latin = usesLatin(lines);
     const firstMusic = lines.findIndex(
-      (line) => line.includes("[") || chordRow([{ text: line }]),
+      (line) =>
+        line.includes("[") ||
+        progression(line, latin) ||
+        chordRow([{ text: line }], latin),
     );
     if (firstMusic > 0) {
-      const header = lines.splice(0, firstMusic);
+      // A late first chord must not swallow a verse into the artist field.
+      const header = lines.splice(0, Math.min(firstMusic, 3));
       const capoLine = header.find((line) =>
         /(?:cejilla|capo)\s*\d+/i.test(line),
       );
@@ -666,9 +705,27 @@ export async function importFile(file, { signal } = {}) {
       }
       if (capoLine) lines.unshift(capoLine.match(/(?:cejilla|capo)\s*\d+/i)[0]);
     }
-    const imported = importText(lines.join("\n"), fallback);
+    // Keep literal columns for plain text and unstyled, preformatted Word.
+    const styled = [...html.querySelectorAll("strong")].some((el) =>
+      el.textContent.split("\n").some((text) => chordRow([{ text }], latin)),
+    );
+    const font = family === "serif" ? "Times New Roman" : "Arial";
+    const ctx =
+      family !== "mono" &&
+      styled &&
+      document.createElement("canvas").getContext("2d");
+    // Approximate standard 1.25 cm Word tabs at 12 pt in 100 px units.
+    const project = ctx
+      ? wordProjector((char, bold) => {
+          ctx.font = `${bold ? "bold " : ""}100px "${font}"`;
+          return ctx.measureText(char).width;
+        }, 295)
+      : undefined;
+    const imported = importText(lines.join("\n"), fallback, project);
     return {
       ...imported,
+      inferredColumns: columns === 2 && !explicitBreaks,
+      text: imported.text.replace(/\n{4,}/g, "\n\n\n"),
       title: titleCase(title),
       artist: titleCase(artist),
       columns,
@@ -708,13 +765,16 @@ export async function importFile(file, { signal } = {}) {
       throw new Error(
         t("El PDF es demasiado largo. Importa hasta 50 páginas."),
       );
+    const info = (await pdf.getMetadata().catch(() => null))?.info;
+    const ownSheet = info?.Creator === PDF_CREATOR;
+    const tagged = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n),
         viewport = page.getViewport({ scale: 1 });
       let content;
       try {
         content = await readPdfContent(
-          page.streamTextContent({ includeMarkedContent: false }),
+          page.streamTextContent({ includeMarkedContent: ownSheet }),
           budget,
           { signal },
         );
@@ -726,6 +786,7 @@ export async function importFile(file, { signal } = {}) {
         }
       }
       signal?.throwIfAborted();
+      if (ownSheet) tagged.push(content.items);
       const measure = document.createElement("canvas").getContext("2d");
       pages.push({
         width: viewport.width,
@@ -748,7 +809,12 @@ export async function importFile(file, { signal } = {}) {
                 : measure.measureText(i.str.slice(0, j)).width / full,
             );
             return {
-              text: i.str,
+              // Older Word PDFs can expose Windows-1252 punctuation as
+              // C1 controls. Keep the same character offsets for chords.
+              text: i.str.replace(
+                /[\x80-\x9f]/g,
+                (c) => legacyPunctuation[c.charCodeAt(0) - 128],
+              ),
               x: i.transform[4],
               y: viewport.height - i.transform[5],
               width: i.width,
@@ -758,9 +824,11 @@ export async function importFile(file, { signal } = {}) {
           }),
       });
     }
-    const result = parsePdfPages(pages, fallback);
+    const sheet = ownSheet && readSheet(tagged, info);
+    const result = sheet || parsePdfPages(pages, fallback);
     return {
       ...result,
+      inferredColumns: !sheet && result.columns === 2,
       title: titleCase(result.title),
       artist: titleCase(result.artist),
     };

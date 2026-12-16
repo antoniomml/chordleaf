@@ -76,3 +76,18 @@ test("sung words and close chord changes retain lyric anchors", () => {
     [0, 2],
   );
 });
+
+test("labelled progressions stay on one row with their own punctuation", () => {
+  const song = importText("Estrofa (Sol, Mim, Do, Re)", "test");
+  assert.equal(song.notation, "latin");
+  assert.equal(song.text, "Estrofa ([G], [Em], [C], [D])");
+  assert.equal(
+    rendered(layout({ ...base, ...song }).pages[0].columns[0][0]),
+    "Estrofa (Sol, Mim, Do, Re)",
+  );
+});
+
+test("isolated Spanish words are lyrics, not a progression", () => {
+  const text = "La\nMi\nSi\nLa luz de la mañana\nEstrofa: Do mayor";
+  assert.equal(importText(text, "test").text, text);
+});

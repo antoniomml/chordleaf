@@ -391,14 +391,13 @@ export async function importWebSong(value, { signal } = {}) {
   const url = songUrl(value);
   let response;
   try {
-    response = await fetch(
-      `/api/import-web?url=${encodeURIComponent(url.href)}`,
-      {
-        signal: signal
-          ? AbortSignal.any([signal, AbortSignal.timeout(25000)])
-          : AbortSignal.timeout(25000),
-      },
-    );
+    response = await fetch("/api/import-web", {
+      method: "POST",
+      body: url.href,
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(25000)])
+        : AbortSignal.timeout(25000),
+    });
   } catch {
     signal?.throwIfAborted();
     throw new Error(

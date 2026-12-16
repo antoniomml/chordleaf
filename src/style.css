@@ -517,6 +517,30 @@ button.primary {
   line-height: 1.5;
   color: #b5bfb0;
 }
+/* Reserve the offline status line while the built editor is starting. */
+.startup-status {
+  color: var(--green);
+  font-size: 13px;
+}
+.startup-status a {
+  margin-inline-start: 6px;
+  color: inherit;
+  text-decoration: underline;
+  padding-block: 12px;
+  visibility: hidden;
+  /* A zero-duration timer, with no motion even in reduced-motion mode. */
+  animation: show-retry 0s 10s forwards !important;
+}
+@keyframes show-retry {
+  to {
+    visibility: visible;
+  }
+}
+@media (scripting: none) {
+  .startup-status {
+    display: none;
+  }
+}
 .browser-runtime-size {
   margin: 12px 0 0;
   color: #b5bfb0;
@@ -4812,4 +4836,108 @@ html[data-keyboard-open]
   .audio-text-button {
     min-height: 44px;
   }
+}
+
+/* The verse guide floats outside the page and leaves print geometry intact. */
+#sheet-alignment-tools.with-guide {
+  width: 464px;
+  max-width: calc(100% - 24px);
+  border-radius: 0 0 15px 15px;
+  background: #222921;
+  border-top: 0;
+}
+.verse-guide {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  right: -1px;
+  background: #222921;
+  border: 1px solid var(--field-border);
+  border-radius: 15px 15px 0 0;
+  padding: 0 8px 8px;
+  box-shadow: 0 -6px 16px #0001;
+  color: #f6f7f1;
+}
+.verse-guide-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+.verse-guide-header strong {
+  margin-inline: 6px auto;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.verse-guide-header span {
+  font-variant-numeric: tabular-nums;
+  color: #d5ddcf;
+  white-space: nowrap;
+}
+.verse-letters {
+  display: flex;
+  position: relative;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #83937b transparent;
+  overscroll-behavior: contain;
+  border-radius: 9px;
+  background: #161b16;
+  padding: 4px;
+  touch-action: pan-x;
+}
+#sheet-alignment-tools .verse-letters button {
+  background: #30392f;
+  font:
+    500 21px/1 "Google Sans Code",
+    monospace;
+  max-width: 100%;
+  overflow: hidden;
+}
+#sheet-alignment-tools button:hover:not(:disabled) {
+  background: #465544;
+}
+#sheet-alignment-tools button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+#sheet-alignment-tools .verse-letters button[aria-pressed="true"] {
+  background: #c7e9ad;
+  color: #183114;
+  box-shadow: inset 0 -3px #86bb64;
+  font-weight: 700;
+  outline-color: #243221;
+}
+#sheet-alignment-tools.guide-top {
+  top: 64px;
+  bottom: auto;
+  border-radius: 15px 15px 0 0;
+}
+.guide-top .verse-guide {
+  bottom: auto;
+  top: 100%;
+  border-radius: 0 0 15px 15px;
+}
+@container (max-width: 360px) {
+  #sheet-alignment-tools.with-guide {
+    max-width: calc(100% - 8px);
+    padding-inline: 2px;
+  }
+  .with-guide .sheet-alignment-controls {
+    gap: 0;
+  }
+  .with-guide #sheet-alignment-selection {
+    width: 58px;
+  }
+}
+#sheet-alignment-tools.guide-side {
+  width: 326px;
+  left: auto;
+  right: 8px;
+  transform: none;
+}
+#sheet-alignment-tools.guide-side.guide-left {
+  left: 8px;
+  right: auto;
 }

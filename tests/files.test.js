@@ -1,3 +1,4 @@
+import { wordProjector } from "../src/import-chords.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chordPro, downloadName, importText, titleCase } from "../src/files.js";
@@ -124,4 +125,21 @@ test("chord rows preserve label columns, distinct indentation and chords after t
     [4, 24],
   );
   assert.equal(importText(chordPro(imported)).text, imported.text);
+});
+
+test("formatted Word columns use measured glyph positions without affecting plain text", () => {
+  const text = "C     G\nMontaña";
+  const project = wordProjector((c) => (c === " " ? 1 : 2));
+  assert.equal(importText(text, "Song", project).text, "[C]Mon[G]taña");
+  assert.equal(importText(text, "Song").text, "[C]Montañ[G]a");
+  assert.equal(
+    importText("C           G\nLuz", "Song", project).text.trimEnd(),
+    "[C]Luz       [G]",
+  );
+});
+
+test("Word tabs advance to the next stop from the current chord position", () => {
+  const at = wordProjector(() => 1, 6)("C\tG\tD", "Una mañana de verano");
+  assert.equal(at(2), 6);
+  assert.equal(at(4), 12);
 });

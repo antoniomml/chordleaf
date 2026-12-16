@@ -45,6 +45,29 @@ pnpm test:compatibility
 
 Browser tests primarily use Chromium, with WebKit and all-engine suites for platform-specific behavior, and write ignored files under `artifacts/`. Override the server URL with `CHORDLEAF_URL`. Public screenshots under `docs/images/` use a clean browser context without personal data.
 
+### Repeatable document checks
+
+The regular browser suite runs original Word, ChordPro and plain text fixtures on desktop and a phone viewport. It checks soft line breaks, tables, an instrumental intro, repeated verses, capo, forced breaks, A4 dimensions, PDF text and reimport. These fixtures run without a personal account or a mounted drive.
+
+For a larger private set, use Node 24, install Playwright Chromium and run from the project root. Supply flat folders. Supported extensions are PDF, DOCX, TXT, CHO and ChordPro. For installed Chrome, set `CHORDLEAF_BROWSER_CHANNEL=chrome`.
+
+```sh
+pnpm test:documents --record "/path/to/PDFs" "/path/to/DOC"
+pnpm test:documents "/path/to/PDFs" "/path/to/DOC"
+```
+
+For repeated runs without arguments, put `{"directories":["/path/to/PDFs","/path/to/DOC"],"channel":"chrome"}` in the ignored file `artifacts/document-check/folders.json`. The command builds the app and runs it on loopback with isolated browser contexts, service workers disabled and external browser requests blocked. Synced folders may need an internet connection to read the originals. No personal files are used by CI.
+
+- `latest.json` contains per-file hashes, counts and review flags. Files are sorted by path with zero-based indices. Treat hashes as private. Temporary downloads are removed when the browser context closes.
+- `--record` replaces `baseline.json` after a batch without hard errors. Repeat without it to check the same inputs and inspect `changes.json`. An added, renamed, missing or edited file changes the set. A changed page count, preview, text geometry, lyrics, chord sequence or review flag also returns a nonzero exit code. Compare the same browser and machine before accepting a new baseline. A change can be an intentional improvement.
+- An empty or out-of-bounds page, failed conversion or difference in non-whitespace preview and PDF text is an error. Reimport compares lyrics without whitespace, ordered chords and visible header text. OCR requirements and missing chords are review flags. A PDF is a print artifact. Save an editable project to preserve exact settings, diagrams and source.
+- Formatted Word imports approximate glyph widths with local Arial or Times New Roman metrics and a 1.25 cm tab interval at 12 pt. Mammoth provides the predominant font family from explicit runs. Custom tab stops, mixed fonts and inherited styles may need manual corrections. Plain text and known fixed-width fonts keep their character columns.
+- When a DOCX has a unique PDF match with identical compact text and ordered chords, `edition` reports exact matches and matches within one character. These numbers measure agreement between editions. They do not establish which arrangement is correct.
+- After reopening each exported PDF, the browser selects the first editable chord over lyrics, moves it with the magnified verse guide and undoes the change. The source must match exactly after undo. The local report records `visualEdit` as false for sheets without an eligible chord.
+- Compare the position of each chord before export and after reopening. The runner counts preceding characters in NFC text without whitespace, stores a hash of the positions and reports differences in `movedAnchors`. This catches shifts within words or across verses, but cannot distinguish adjacent whitespace or validate musical timing against the original performance.
+- The local JSON also records type size, bottom edges of nonempty columns in preview points, repeated source rows (wraps) and transitions between consecutive nonblank source lines across columns or pages (possible stanza cuts). These counts are heuristics. A manual break or a blank source line interrupts the sequence.
+- Advisory checks estimate how many original letters and digits remain by frequency, flagging less than 95% coverage. This ignores order and can miss substituted or repeated words. A gap above 20% of page height in one column or a final page with the last row starting in the top 35% also warrants visual inspection. These signals do not prove a layout defect. Check syllable alignment, uncommon symbols and stanza breaks by eye.
+
 To inspect a local reference PDF:
 
 ```sh
