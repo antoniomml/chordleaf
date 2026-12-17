@@ -73,7 +73,9 @@ function readColumn(items, latin) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i],
       next = rows[i + 1],
-      isChords = chordRow(row.items, latin);
+      isChords =
+        !row.items.some((item) => item.standaloneList) &&
+        chordRow(row.items, latin);
     if (
       isChords &&
       next &&
@@ -281,11 +283,15 @@ export function parsePdfPages(pages, fallback) {
         !(/^\d+$/.test(i.text.trim()) && i.y > p.height * 0.9)
       );
     });
-    const split = columnSplit(items, p.width, latin);
-    if (split) columns = 2;
-    const groups = split
-      ? [items.filter((i) => i.x < split), items.filter((i) => i.x >= split)]
-      : [items];
+    const cuts = p.cuts ?? [columnSplit(items, p.width, latin)].filter(Boolean);
+    if (cuts.length) columns = 2;
+    const groups = [...cuts, Infinity]
+      .map((right, i) =>
+        items.filter(
+          (item) => item.x >= (cuts[i - 1] ?? -Infinity) && item.x < right,
+        ),
+      )
+      .filter((group) => group.length);
     const parsed = groups.map((group) => readColumn(group, latin));
     for (let c = 0; c < parsed.length; c++) {
       if (all.length) all.push("{column}");
@@ -301,7 +307,7 @@ export function parsePdfPages(pages, fallback) {
   if (!all.join("").trim())
     throw Error(
       t(
-        "Este PDF no tiene texto seleccionable. Necesita reconocimiento OCR antes de importarlo.",
+        "No se ha podido leer texto en el PDF. Prueba con un escaneo más claro.",
       ),
     );
   return {

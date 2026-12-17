@@ -43,13 +43,17 @@
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/spa": "1.0.0",
     "docx": "^9.16.2",
     "dompurify": "^3.5.1",
     "fft.js": "4.0.4",
     "jspdf": "^4.2.1",
     "mammoth": "^1.13.1",
     "onnxruntime-web": "1.31.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

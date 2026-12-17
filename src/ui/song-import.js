@@ -59,7 +59,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
     $("#new-description").textContent = {
       menu: t("De una idea a tu próxima hoja de acordes."),
       text: t(
-        "PDF, Word, TXT o ChordPro. Se convierten en letra y acordes editables.",
+        "PDF, Word, TXT o ChordPro. Los PDF escaneados se leen con OCR local.",
       ),
       web: t("Pega el enlace de la canción que quieres tocar."),
       audio: t(
@@ -233,6 +233,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
     importController = new AbortController();
     const signal = importController.signal;
     const generation = importGeneration;
+    $("#import-error").hidden = true;
     $("#choose-file").disabled = true;
     $("#choose-file").textContent = t("Importando…");
     try {
@@ -260,7 +261,14 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
         toast(t("Copia restaurada como nuevas pestañas."));
         return;
       }
-      const data = await importFile(file, { signal });
+      const data = await importFile(file, {
+        signal,
+        onOcrProgress(page, total, pct) {
+          if (generation !== importGeneration) return;
+          const button = $("#choose-file");
+          button.textContent = `${t("OCR local")} · ${page}/${total} · ${pct}%`;
+        },
+      });
       if (generation !== importGeneration || !$("#new-dialog").open) return;
       await acceptImport(data);
     } catch (error) {
