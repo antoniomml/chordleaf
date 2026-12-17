@@ -266,10 +266,10 @@ async function check(file, index) {
         () =>
           !document.querySelector("#new-dialog").open ||
           !document.querySelector("#import-error").hidden,
+        undefined,
+        { timeout: 180000 },
       );
       if (await page.locator("#new-dialog").isVisible()) {
-        const message = await page.locator("#import-error").textContent();
-        if (message.includes("OCR") && stage === "import") stage = "needs-OCR";
         throw Error("rejected");
       }
       return music(await page.locator("#source").inputValue());
@@ -298,6 +298,13 @@ async function check(file, index) {
       r.advisories.push("source-read");
       return null;
     });
+    // An image-only PDF has no text layer to compare against the preview.
+    if (
+      r.format === ".pdf" &&
+      r.coverage === null &&
+      !r.advisories.includes("source-read")
+    )
+      r.review.push("ocr-review");
     if (r.coverage !== null && r.coverage < 95)
       r.advisories.push("source-text");
     // Aggregate visual measurements only. Never persist the imported text.
@@ -385,8 +392,7 @@ async function check(file, index) {
     stage = "visual-edit";
     r.visualEdit = Boolean(r.chords) && (await correctChord(page));
   } catch {
-    if (stage === "needs-OCR") r.review.push(stage);
-    else r.errors.push(stage);
+    r.errors.push(stage);
   } finally {
     await context?.close();
   }

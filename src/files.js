@@ -633,7 +633,7 @@ export function importText(text, fallback, project) {
   return song;
 }
 const legacyPunctuation = "€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ";
-export async function importFile(file, { signal } = {}) {
+export async function importFile(file, { signal, onOcrProgress } = {}) {
   signal?.throwIfAborted();
   if (file.size > MAX_FILE_BYTES)
     throw new Error(t("El archivo es demasiado grande. El límite es 10 MiB."));
@@ -824,10 +824,27 @@ export async function importFile(file, { signal } = {}) {
           }),
       });
     }
+    const ocr = !ownSheet && pages.some((p) => !p.items.length);
+    if (ocr) {
+      clearTimeout(timer);
+      const { recognizePages } = await import("./ocr.js");
+      await recognizePages(pdf, pages, budget, signal, onOcrProgress);
+    }
     const sheet = ownSheet && readSheet(tagged, info);
     const result = sheet || parsePdfPages(pages, fallback);
     return {
       ...result,
+      ...(ocr
+        ? {
+            notice: pages.some((p) => !p.items.length)
+              ? t(
+                  "OCR local. Algunas páginas no se han podido leer. Revisa el resultado.",
+                )
+              : t(
+                  "OCR local. Revisa la letra y la posición de los acordes antes de exportar.",
+                ),
+          }
+        : {}),
       inferredColumns: !sheet && result.columns === 2,
       title: titleCase(result.title),
       artist: titleCase(result.artist),

@@ -12,7 +12,7 @@ Put the chord in brackets immediately before the letter: `mor[G]ning` puts G ove
 
 ## Which files can I import?
 
-Use **New song → Open document** for TXT, CHO, ChordPro, text-based PDF and DOCX. A scanned PDF needs OCR before Chordleaf can read it. A legacy `.doc` file needs conversion to `.docx`. Use **Open editable project** for `.chordleaf.json` projects or workspace backups, and **Paste from clipboard** for copied text. Review imported chord positions before exporting.
+Use **New song → Open document** for TXT, CHO, ChordPro, PDF and DOCX. PDF pages without text are recognized locally in Spanish and English. Check chord positions and spelling before printing. A legacy `.doc` file needs conversion to `.docx`. Use **Open editable project** for `.chordleaf.json` projects or workspace backups, and **Paste from clipboard** for copied text. Review imported chord positions before exporting.
 
 ## Can I create a song from audio?
 

@@ -629,7 +629,7 @@ const pairImport = {
         ],
         list: [
           "Pegar texto: copia la letra con acordes de la página y pégala en el editor; funciona siempre, incluso sin red.",
-          "Archivos: TXT, PDF con texto seleccionable, DOCX de Word y archivos ChordPro.",
+          "Archivos: TXT, PDF con texto o escaneados, DOCX de Word y archivos ChordPro.",
           "Enlaces compatibles: páginas públicas de LaCuerda, AcordesWeb, TusAcordes, Chordie y Ultimate Guitar, siempre en HTTPS.",
         ],
       },
@@ -727,7 +727,7 @@ const pairImport = {
         ],
         list: [
           "Paste text: copy the lyrics and chords from the page and paste them into the editor; it always works, even offline.",
-          "Files: TXT, selectable PDF, Word DOCX and ChordPro files.",
+          "Files: TXT, text or scanned PDF, Word DOCX and ChordPro files.",
           "Supported links: public pages from Ultimate Guitar, LaCuerda, AcordesWeb, TusAcordes and Chordie over HTTPS.",
         ],
       },

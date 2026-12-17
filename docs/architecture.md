@@ -35,7 +35,7 @@ Sections hide the entire inactive sidebar content without destroying the text ed
 
 `parseSong` produces lyrics and `{ at, chord }` marks. `at` is the index into lyrics without chord tokens. `layout` adds `x` (the chord label's left edge in monospaced characters) and `lane` (vertical collision avoidance). Labels use `floor((length - 1) / 2)` as their reference-character offset: the middle character for odd lengths, the left middle for even lengths. `spaceChordAnchors` pads only the display to keep centred labels inside margins and avoid collisions. Rows also retain a display-to-source `positions` map for direct sheet dragging, including wrapping and collision padding. PDF and Word share the same label geometry. The sheet controller updates only the selected original bracket token and invalidates undo when another edit changes the source.
 
-Editor positions use UTF-16 indices, matching textarea APIs. Western lyrics and chord symbols are the primary target; emoji and combining characters do not have guaranteed monospaced alignment. Scanned PDFs need external OCR.
+Editor positions use UTF-16 indices, matching textarea APIs. Western lyrics and chord symbols are the primary target; emoji and combining characters do not have guaranteed monospaced alignment. For external PDFs, pages without selectable text use Tesseract.js in a dedicated local worker. The Spanish and English models and WebAssembly core ship with the offline shell. Only the recognition code runs on demand. Pages are rendered sequentially at up to 2600 pixels on the longest side. The OCR stage has a 150-second limit per document and shares the normal text and fragment budgets. Word geometry feeds the same chord and lyric parser as selectable PDFs.
 
 ## Catalog and custom shapes
 

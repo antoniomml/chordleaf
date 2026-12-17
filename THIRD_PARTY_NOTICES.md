@@ -18,6 +18,10 @@ DM Sans is self-hosted as variable WOFF2 files from the official Google Fonts CS
 
 Source: [Google Fonts DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans). Fonts are distributed unchanged under their own license.
 
+## Local PDF recognition
+
+[Tesseract.js](https://github.com/naptha/tesseract.js), its [WebAssembly core](https://github.com/naptha/tesseract.js-core) and the Spanish and English Tesseract models are distributed under [Apache 2.0](public/licenses/ocr.txt). The MIT-licensed `@tesseract.js-data` packages supply the model files.
+
 ## Dependencies
 
 Exact versions appear in `pnpm-lock.yaml`. Each package retains its own license. This document does not replace those licenses. Chordleaf's original application code is licensed under the MIT license in LICENSE.

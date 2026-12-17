@@ -10,7 +10,7 @@ Pulsa **Nueva canción → Empezar de cero**. Se abre **Letra**. Escribe **Mi pr
 
 ![Menú Nueva canción: Empezar de cero abre una hoja en blanco](https://raw.githubusercontent.com/antoniomml/chordleaf/main/docs/images/first-song-new-es.png)
 
-¿Ya tienes una hoja? **Abrir documento → Elegir documento** acepta TXT, ChordPro, PDF con texto seleccionable y Word `.docx`. **Pegar del portapapeles** crea una canción con el texto que hayas copiado. Para esta primera prueba, seguiremos con la hoja en blanco.
+¿Ya tienes una hoja? **Abrir documento → Elegir documento** acepta TXT, ChordPro, PDF y Word `.docx`. Si una página del PDF no tiene texto seleccionable, Chordleaf la lee mediante OCR en tu dispositivo. Revisa las palabras, los acordes y sus posiciones, sobre todo si hay anotaciones a mano. **Pegar del portapapeles** crea una canción con el texto que hayas copiado. Para esta primera prueba, seguiremos con la hoja en blanco.
 
 ## 2. Escribe la letra con acordes
 

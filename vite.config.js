@@ -1,3 +1,4 @@
+import { ocrPlugin } from "./build/ocr.js";
 import { metadataPlugin } from "./build/metadata.js";
 import { pwaPlugin } from "./build/pwa.js";
 import { audioRuntimePlugin } from "./build/audio-runtime.js";
@@ -28,6 +29,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    ocrPlugin(),
     metadataPlugin(site),
     pwaPlugin(),
     audioRuntimePlugin(),

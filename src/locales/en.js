@@ -1,5 +1,13 @@
 // Spanish source copy -> English UI copy. Song content is never translated.
 export default {
+  "OCR local": "Local OCR",
+  "No se pudo cargar el OCR local.": "Could not load local OCR.",
+  "El OCR ha tardado demasiado. Divide el PDF en archivos más pequeños.":
+    "OCR took too long. Split the PDF into smaller files.",
+  "OCR local. Revisa la letra y la posición de los acordes antes de exportar.":
+    "Local OCR. Review lyrics and chord placement before exporting.",
+  "OCR local. Algunas páginas no se han podido leer. Revisa el resultado.":
+    "Local OCR. Some pages could not be read. Check the result.",
   "Formato de enlace no admitido.": "Unsupported link format.",
   "No se pudo leer el enlace.": "Could not read the link.",
   "Editar ejemplo": "Edit example",
@@ -194,8 +202,8 @@ export default {
   "Abrir documento": "Open document",
   "Elegir documento": "Choose document",
   "PDF, Word, TXT o ChordPro": "PDF, Word, TXT or ChordPro",
-  "PDF, Word, TXT o ChordPro. Se convierten en letra y acordes editables.":
-    "PDF, Word, TXT or ChordPro. Converted into editable lyrics and chords.",
+  "PDF, Word, TXT o ChordPro. Los PDF escaneados se leen con OCR local.":
+    "PDF, Word, TXT or ChordPro. Scanned PDFs use local OCR.",
   "Pegar del portapapeles": "Paste from clipboard",
   "Comprobando el portapapeles…": "Checking clipboard…",
   "Crear canción con el texto copiado": "Create a song from copied text",
@@ -581,8 +589,8 @@ export default {
   "Recuperar datos": "Recover data",
   "Copia descargada. Conserva el archivo y consulta la guía de recuperación.":
     "Recovery copy downloaded. Keep the file and consult the recovery guide.",
-  "Este PDF no tiene texto seleccionable. Necesita reconocimiento OCR antes de importarlo.":
-    "This PDF has no selectable text. It needs OCR before importing.",
+  "No se ha podido leer texto en el PDF. Prueba con un escaneo más claro.":
+    "No text could be read from this PDF. Try a clearer scan.",
   "PDF importado. Revisa la distribución. Puedes fijar un salto de columna con {column}.":
     "PDF imported. Check the layout. Use {column} to force a column break.",
   "ESTUDIO DE CANCIONES": "SONG WORKSPACE",
