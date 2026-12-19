@@ -5,6 +5,7 @@ import { loadBrowserWhisper } from "./whisper.js";
 import { loadQwen } from "./qwen.js";
 import { loadBrowserAligner } from "./aligner.js";
 import { recognizeBrowserChords } from "./chords.js";
+import { detectSongLanguage, voiceChunks, recoverLyrics } from "./voice.js";
 import { audioChunks } from "./chunks.js";
 import { normalizeWords } from "./timeline.js";
 import { whisperModels } from "./lyric-models.js";
@@ -34,7 +35,9 @@ self.onmessage = async ({ data }) => {
       chords: [],
       rawAlignment: [],
       warnings: [],
-      engines: { chords: "lv-chordia-web-v1/nnAudio-tuned" },
+      engines: {
+        chords: "lv-chordia-web-v1/nnAudio-tuned+chordleaf-wave-v1+partials-v1",
+      },
     };
     if (lyrics) {
       try {
@@ -42,14 +45,29 @@ self.onmessage = async ({ data }) => {
           progress("Cargando Whisper…", 6);
           const model = await loadBrowserWhisper(lyricsEngine);
           try {
-            const chunks = audioChunks(audio);
+            const chunks = voiceChunks(audio);
+            let selected = language;
+            if (chunks.length && (!language || language === "auto")) {
+              progress("Identificando el idioma…", 8);
+              const choice = await detectSongLanguage(model, audio, chunks);
+              selected = choice.code;
+              result.detectedLanguage = selected;
+              if (choice.uncertain) result.warnings.push("language-uncertain");
+            }
             for (let i = 0; i < chunks.length; i++) {
               const { start, end } = chunks[i];
               progress("Obteniendo letra…", 10 + (72 * start) / audio.length);
-              const output = await model.transcribe(
+              const original = await model.transcribe(
                 audio.subarray(start, end),
-                language,
+                selected,
               );
+              const output = await recoverLyrics(
+                model,
+                original,
+                data.isolated?.subarray(start, end),
+                selected,
+              );
+              if (output !== original) result.warnings.push("lyrics-recovered");
               if (output.partial) result.warnings.push("lyrics-partial");
               if (output.repeated) result.warnings.push("lyrics-repeated");
               const raw = (output.chunks || [])
@@ -171,6 +189,12 @@ self.onmessage = async ({ data }) => {
     );
     result.warnings = [...new Set(result.warnings)];
     result.metrics = { seconds: (performance.now() - started) / 1000 };
+    if (data.separationSeconds) {
+      result.engines.separation =
+        data.separation === "demucs" ? "HTDemucs" : "Spleeter-2stems";
+      result.metrics.separationSeconds = data.separationSeconds;
+      result.metrics.seconds += data.separationSeconds;
+    }
     self.postMessage({ result });
   } catch (error) {
     console.error("Browser chord analysis failed", error);

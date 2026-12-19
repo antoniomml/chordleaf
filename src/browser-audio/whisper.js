@@ -45,7 +45,71 @@ export async function loadBrowserWhisper(model = "whisper") {
       local_files_only: true,
     },
   );
+  // Transformers.js 4.x can reuse the encoder state during generation, but
+  // Whisper does not list it among its accepted inputs. Limit this adapter
+  // to our own pipeline instance. Keep the public generate path as fallback.
+  const network = transcriber.model;
+  const reusable =
+    typeof network._prepare_encoder_decoder_kwargs_for_generation ===
+      "function" && Array.isArray(network.forward_params);
+  if (reusable && !network.forward_params.includes("encoder_outputs")) {
+    network.forward_params = [...network.forward_params, "encoder_outputs"];
+  }
+  let sample, state;
+  function clear() {
+    state?.dispose();
+    state = sample = undefined;
+  }
   return {
+    // Transformers.js currently defaults to English when no language is
+    // provided. Probe the start token, before timestamp rules
+    // can mask the language logits. No second model or network call.
+    async languageScores(audio) {
+      clear();
+      const { model, processor } = transcriber;
+      const config = model.generation_config;
+      const { input_features } = await processor(audio);
+      let scores;
+      class Detect extends LogitsProcessor {
+        _call(_, logits) {
+          scores = Object.entries(config.lang_to_id).map(([token, id]) => [
+            token.slice(2, -2),
+            logits.data[id],
+          ]);
+          return logits;
+        }
+      }
+      const processors = new LogitsProcessorList();
+      processors.push(new Detect());
+      try {
+        if (reusable) {
+          try {
+            const prepared =
+              await model._prepare_encoder_decoder_kwargs_for_generation({
+                model_inputs: { input_features },
+                generation_config: config,
+              });
+            state = prepared.encoder_outputs;
+            sample = audio;
+          } catch (error) {
+            console.warn("Encoder reuse unavailable", error);
+            clear();
+          }
+        }
+        const ids = await model.generate({
+          inputs: input_features,
+          ...(state ? { encoder_outputs: state } : {}),
+          decoder_input_ids: [config.decoder_start_token_id],
+          max_new_tokens: 1,
+          return_timestamps: false,
+          logits_processor: processors,
+        });
+        ids.dispose();
+        return scores;
+      } finally {
+        input_features.dispose();
+      }
+    },
     async transcribe(audio, language) {
       let partial = false;
       let repeated = false;
@@ -74,15 +138,28 @@ export async function loadBrowserWhisper(model = "whisper") {
       }
       const criteria = new LogitsProcessorList();
       criteria.push(new LoopLimit());
-      const output = await transcriber(audio, {
-        return_timestamps: "word",
-        task: "transcribe",
-        max_new_tokens: 256,
-        logits_processor: criteria,
-        ...(language !== "auto" ? { language } : {}),
-      });
-      return { ...output, partial, repeated };
+      const reuse =
+        state &&
+        audio.buffer === sample.buffer &&
+        audio.byteOffset === sample.byteOffset &&
+        audio.length === sample.length;
+      try {
+        const output = await transcriber(audio, {
+          ...(reuse ? { encoder_outputs: state } : {}),
+          return_timestamps: "word",
+          task: "transcribe",
+          max_new_tokens: 256,
+          logits_processor: criteria,
+          ...(language !== "auto" ? { language } : {}),
+        });
+        return { ...output, partial, repeated };
+      } finally {
+        if (reuse) clear();
+      }
     },
-    dispose: () => transcriber.dispose(),
+    dispose: () => {
+      clear();
+      return transcriber.dispose();
+    },
   };
 }

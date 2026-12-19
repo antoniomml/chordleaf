@@ -1,3 +1,4 @@
+import { markUncertainChords, setupAudioReview } from "./ui/audio-review.js";
 import { isMobileLayout } from "./mobile-layout.js";
 import {
   alignmentLine,
@@ -685,11 +686,16 @@ function renderPages() {
   $("#issue-editor").hidden = true;
   const issues = [...s.text.matchAll(/\[\?[^\[\]\n]{1,40}\]/g)].length;
   const noChords = !issues && !!s.text.trim() && !chords(s.text).length;
-  $("#issue-count").hidden = !issues && !noChords;
+  const uncertain = markUncertainChords(s, $("#pages"));
+  const review = uncertain && !issues && !noChords;
+  $("#issue-count").dataset.audioReview = String(Boolean(review));
+  $("#issue-count").hidden = !issues && !noChords && !review;
   $("#issue-count").dataset.noChords = String(noChords);
-  $("#issue-count").textContent = noChords
-    ? t("Sin acordes detectados")
-    : `${t("Acordes por revisar")}: ${issues}`;
+  $("#issue-count").textContent = review
+    ? t("Revisar acordes") + " · " + uncertain
+    : noChords
+      ? t("Sin acordes detectados")
+      : `${t("Acordes por revisar")}: ${issues}`;
   const pencil = $("#pencil");
   pencil.title = editing ? t("Terminar") : t("Editar hoja");
   pencil.querySelector("span").textContent = pencil.title;
@@ -1120,7 +1126,20 @@ $("#pages").addEventListener("keydown", (event) => {
   event.stopPropagation();
   openIssue(issue);
 });
+const openAudioReview = setupAudioReview({
+  song,
+  apply: applyDocumentText,
+  history: documentHistory,
+  render: renderPages,
+  finish: () => inlineEdits.finish(),
+  editing: () => editing,
+  align: () => $("#align-chords").click(),
+});
 $("#issue-count").onclick = () => {
+  if ($("#issue-count").dataset.audioReview === "true") {
+    openAudioReview();
+    return;
+  }
   if ($("#issue-count").dataset.noChords === "true") {
     section = "document";
     desktopView = "edit";

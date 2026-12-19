@@ -96,6 +96,7 @@ export function setupAudioImport({ accept, reportError }) {
       "aria-disabled",
       String(!ready || analysisRunning),
     );
+    $("audio-guitar").disabled = analysisRunning;
     $("audio-language").disabled =
       analysisRunning ||
       !$("audio-lyrics").checked ||
@@ -144,6 +145,10 @@ export function setupAudioImport({ accept, reportError }) {
     $("audio-model-name").textContent = $("audio-lyrics").checked
       ? `${names[lyricModel]} · LV-Chordia`
       : "LV-Chordia";
+    const separator = $("browser-separator")?.value;
+    if ($("browser-separation")?.checked && readiness?.[separator])
+      $("audio-model-name").textContent +=
+        separator === "demucs" ? " · HTDemucs" : " · Spleeter";
     $("audio-model-name").title = $("audio-model-name").textContent;
   }
   $("audio-lyrics").onchange = updateAvailability;
@@ -183,6 +188,7 @@ export function setupAudioImport({ accept, reportError }) {
     $("audio-file").disabled = false;
     $("audio-language").disabled = false;
     $("audio-lyrics").disabled = false;
+    $("audio-guitar").checked = false;
     status("");
   }
   async function open(refreshOnly = false) {
@@ -332,6 +338,11 @@ export function setupAudioImport({ accept, reportError }) {
           lyricsEngine: lyricModel,
           language: $("audio-language").value,
           gpu: (await browserHardware()).gpu,
+          separation:
+            $("browser-separation")?.checked &&
+            readiness?.[$("browser-separator").value]
+              ? $("browser-separator").value
+              : false,
           progress: status,
         });
       } else {
@@ -375,12 +386,21 @@ export function setupAudioImport({ accept, reportError }) {
       }
       const data = validateAnalysis(analysis);
       if (current !== generation) return;
-      const text = analysisToText(data);
+      const reviewMarks = [],
+        timeline = [];
+      const text = analysisToText(data, reviewMarks, {
+        guitar: $("audio-guitar").checked,
+        timeline,
+      });
       if (!text.trim())
         throw new Error(
           "No se han detectado letra ni acordes. Prueba otra grabación.",
         );
       const notices = {
+        "lyrics-recovered":
+          "Se ha vuelto a transcribir parte de la letra con la voz aislada. Revisa ese fragmento.",
+        "language-uncertain":
+          "El idioma es dudoso. Si la letra falla, elige el idioma al importar.",
         "lyrics-repeated":
           "El modelo ha repetido frases. Prueba a seleccionar el idioma de la canción o un fragmento con la voz más clara.",
         "lyrics-failed":
@@ -395,12 +415,22 @@ export function setupAudioImport({ accept, reportError }) {
         {
           title: file.name.replace(/\.[^.]+$/, ""),
           text,
-          notice: (data.warnings || [])
-            .map((warning) => t(notices[warning] || ""))
+          notice: [
+            reviewMarks.length > 0 &&
+              t("Los acordes dudosos aparecen subrayados en la hoja."),
+            Object.hasOwn(languages, data.detectedLanguage) &&
+              t("Idioma estimado") +
+                " · " +
+                languages[data.detectedLanguage].label +
+                ".",
+            ...(data.warnings || []).map((warning) =>
+              t(notices[warning] || ""),
+            ),
+          ]
             .filter(Boolean)
             .join(" "),
         },
-        { signal: controller.signal },
+        { signal: controller.signal, audioReview: { file, timeline } },
       );
     } catch (error) {
       if (current === generation && error.name !== "AbortError") {

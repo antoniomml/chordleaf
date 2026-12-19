@@ -510,6 +510,7 @@
             </svg>
           </button>
         </div>
+        <button id="audio-review-open" hidden aria-haspopup="dialog"></button>
         <div class="source-help">
           Pon [C] donde cambia el acorde: ca[G]sa. Sin letra: [Solo] [C] [G]
           [Am].
@@ -895,6 +896,11 @@
             <option value="auto">Automático</option>
           </select></label
         >
+        <label class="audio-option audio-guitar-option">
+          <input id="audio-guitar" type="checkbox" />
+          <span>Guitarra fácil</span>
+          <small>Cmaj7 → C · G7/B → G</small>
+        </label>
       </div>
       <p id="audio-language-help" class="chord-help">
         Si conoces el idioma de la canción, selecciónalo. Automático puede
@@ -1106,4 +1112,53 @@
     Edita solo la letra. Los acordes mantienen su posición.
   </p>
   <div id="sheet-edit-field"></div>
+</dialog>
+
+<dialog id="audio-review" aria-labelledby="review-heading">
+  <button class="dialog-close" id="review-close" aria-label="Cerrar">×</button>
+  <h2 id="review-heading">Revisar acordes</h2>
+  <div class="review-nav">
+    <button id="review-prev" aria-label="Acorde anterior">‹</button>
+    <div aria-live="polite">
+      <strong id="review-label"></strong>
+      <span id="review-position"></span>
+    </div>
+    <button id="review-next" aria-label="Acorde siguiente">›</button>
+  </div>
+  <div id="review-line"></div>
+  <div class="review-player">
+    <button id="review-play"></button>
+    <span id="review-time"></span>
+    <label><input id="review-loop" type="checkbox" />En bucle</label>
+  </div>
+  <div id="review-play-error" role="status"></div>
+  <form id="review-form">
+    <label for="review-input">Acorde</label>
+    <input
+      id="review-input"
+      spellcheck="false"
+      maxlength="80"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      required
+    />
+    <div id="review-options" role="group" aria-label="Alternativas"></div>
+    <label id="review-repeat"
+      ><input id="review-all" type="checkbox" /><span></span
+    ></label>
+    <div id="review-error" role="alert"></div>
+    <div class="review-footer">
+      <button type="button" id="review-align">Ajustar posición</button>
+      <button type="submit" class="primary" id="review-apply"></button>
+    </div>
+  </form>
+  <div class="review-tools">
+    <button id="review-undo" disabled>Deshacer</button>
+    <button id="review-pending"></button>
+  </div>
+  <div id="review-message" role="status"></div>
+  <small
+    >El audio solo está disponible mientras esta canción siga abierta.</small
+  >
 </dialog>

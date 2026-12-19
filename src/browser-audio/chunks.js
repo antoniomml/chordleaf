@@ -19,11 +19,14 @@ export function repetitionStart(tokens) {
 
 // Non-overlapping chunks cover the complete file and end near a quiet point,
 // without exceeding the model's 30-second context or duplicating lyrics.
-export function audioChunks(audio, rate = 16000) {
+export function audioChunks(audio, rate = 16000, { extendTail = false } = {}) {
   const chunks = [];
   let start = 0;
   while (start < audio.length) {
-    let end = Math.min(audio.length, start + 25 * rate);
+    let end =
+      audio.length - start <= (extendTail ? 29 : 25) * rate
+        ? audio.length
+        : start + 25 * rate;
     if (end < audio.length) {
       let best = Infinity;
       const target = end;

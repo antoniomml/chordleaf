@@ -18,10 +18,17 @@ const browser = { chromium, webkit, firefox }[browserName];
 if (!browser) throw new Error("Unknown browser engine");
 if (!["whisper", "whisper-small", "whisper-turbo"].includes(model))
   throw new Error("Unknown Whisper model");
+const trial = process.env.CHORDLEAF_TRIAL;
+if (trial && !["original", "spleeter", "demucs"].includes(trial))
+  throw Error("Unknown evaluation input");
+const demucs = process.env.CHORDLEAF_SEPARATE === "demucs";
+const separate = demucs || process.env.CHORDLEAF_SEPARATE === "1";
+const separator = demucs ? "demucs" : "separation";
+const assetsList = [...catalog[model], ...(separate ? catalog[separator] : [])];
 // Stream large weights directly to Chromium. Playwright's route.fulfill
 // serializes buffers as base64 and exceeds Node's string limit for Turbo.
 const assets = createServer((request, response) => {
-  const file = catalog[model].find((file) => "/" + file.name === request.url);
+  const file = assetsList.find((file) => "/" + file.name === request.url);
   if (!file) {
     response.writeHead(404);
     response.end();
@@ -33,7 +40,10 @@ const assets = createServer((request, response) => {
   });
   createReadStream(
     new URL(
-      "../../artifacts/browser-audio/models/" + model + "/" + file.name,
+      "../../artifacts/browser-audio/models/" +
+        (catalog[separator].includes(file) ? separator : model) +
+        "/" +
+        file.name,
       import.meta.url,
     ),
   ).pipe(response);
@@ -78,9 +88,7 @@ try {
       remote.push(request.url());
   });
   await page.route("https://huggingface.co/**", async (route) => {
-    const file = catalog[model].find(
-      (file) => file.url === route.request().url(),
-    );
+    const file = assetsList.find((file) => file.url === route.request().url());
     assert.ok(file, "Only explicitly pinned Whisper assets may be downloaded");
     await route.fulfill({
       status: 302,
@@ -114,6 +122,15 @@ try {
     .waitFor({ state: "visible" });
   await page.locator("#browser-model-" + model).check();
   assert.equal(await page.locator("#browser-model-qwen").isDisabled(), true);
+  if (demucs) await page.locator("#browser-separator").selectOption("demucs");
+  if (separate) {
+    await page.locator("#browser-separation-download").click();
+    await page.waitForFunction(
+      () => document.querySelector("#browser-separation").checked,
+      null,
+      { timeout: 120000 },
+    );
+  }
   await page.locator("#browser-model-next").click();
   try {
     await page.waitForFunction(
@@ -202,6 +219,16 @@ try {
       throw error;
     }
     const result = await page.evaluate(() => window.voiceResults.at(-1));
+    if (
+      !process.env.CHORDLEAF_VOICE_LANGUAGE ||
+      process.env.CHORDLEAF_VOICE_LANGUAGE === "auto"
+    )
+      assert.match(result.detectedLanguage, /^[a-z]{2}$/);
+    else assert.equal(result.detectedLanguage, undefined);
+    assert.equal(
+      result.engines.separation,
+      demucs ? "HTDemucs" : separate ? "Spleeter-2stems" : undefined,
+    );
     assert.match(result.engines.lyrics, /Whisper/);
     assert.ok(
       result.engines.lyrics
@@ -244,7 +271,7 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(
     new URL(
-      `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}-results.json`,
+      `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}${demucs ? "-demucs" : trial ? "-trial-" + trial : separate ? "-separated" : ""}-results.json`,
       import.meta.url,
     ),
     JSON.stringify(results, null, 2),

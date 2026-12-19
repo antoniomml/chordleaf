@@ -1,20 +1,24 @@
 # Audio en el navegador y YouTube · 2 de octubre de 2026
 
+La [revisión del reconocimiento de audio de diciembre](audio-recognition.es.md) documenta la detección de idioma de Whisper, la separación local de voz e instrumentos, las quintas y las pruebas reproducibles con Jam-ALT, GuitarSet y Vocadito.
+
 **Actualización del 4 de octubre:** Whisper y los acordes usan ahora un motor de CPU sin Asyncify; Qwen se desactiva en Safari/WebKit, Turbo se desactiva en iPhone/iPad WebKit y hay diagnóstico local descargable. Base y Small completaron la auditoría física del iPhone 14 Pro. Véase la [investigación de Safari/iPhone](audio-safari-investigation.es.md) para las pruebas, cambios de memoria y límites de la validación en un teléfono físico. Las mediciones originales de esta página corresponden al motor anterior.
 
 Chordleaf incorpora una importación íntegra en el navegador: Web Audio decodifica el archivo, un Worker ejecuta los modelos ONNX y al terminar se abre directamente la canción en el editor principal, sin una pantalla intermedia de revisión. No llama a `/api/audio-import` ni envía audio o letra a un servidor. La aplicación de escritorio conserva su motor nativo.
 
 ## Modelos y descarga
 
-| Parte                      | Modelo                                                                                                                  | Descarga              |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Letra ligera y tiempos     | [Whisper Base timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-base_timestamped)                     | 79.641.437 bytes      |
-| Letra intermedia y tiempos | [Whisper Small timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-small_timestamped)                   | 251.805.856 bytes     |
-| Letra grande y tiempos     | [Whisper Large v3 Turbo timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-large-v3-turbo_timestamped) | 1.087.649.748 bytes   |
-| Letra                      | [Qwen3-ASR 0,6B, ONNX q4f16](https://huggingface.co/jiangzhuo9357/Qwen3-ASR-0.6B-ONNX)                                  | 889.398.642 bytes     |
-| Tiempos                    | [Qwen3 ForcedAligner 0,6B, ONNX q4](https://huggingface.co/valoomba/Qwen3-ForcedAligner-0.6B-ONNX)                      | 1.059.845.860 bytes   |
-| Acordes                    | LV-Chordia: cinco redes CNN + BiLSTM, frontend CQT con afinación y decodificador temporal                               | 12.672.180 bytes      |
-| Ejecución                  | ONNX Runtime Web, WASM asyncify y JavaScript, servido por la propia web                                                 | Aproximadamente 27 MB |
+| Parte                              | Modelo                                                                                                                          | Descarga              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Separación opcional                | [Spleeter 2 stems](https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems/tree/7001ba316a615cacddb3f9ef3ec416661a277e26) | 78.636.679 bytes      |
+| Separación opcional en ordenadores | [HTDemucs ONNX](https://huggingface.co/VannethYann/htdemucs-onnx/tree/81b5a756ea443481d504e0aa7d17626578e53bd1)                 | 168.680.042 bytes     |
+| Letra ligera y tiempos             | [Whisper Base timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-base_timestamped)                             | 79.641.437 bytes      |
+| Letra intermedia y tiempos         | [Whisper Small timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-small_timestamped)                           | 251.805.856 bytes     |
+| Letra grande y tiempos             | [Whisper Large v3 Turbo timestamped, ONNX q8](https://huggingface.co/onnx-community/whisper-large-v3-turbo_timestamped)         | 1.087.649.748 bytes   |
+| Letra                              | [Qwen3-ASR 0,6B, ONNX q4f16](https://huggingface.co/jiangzhuo9357/Qwen3-ASR-0.6B-ONNX)                                          | 889.398.642 bytes     |
+| Tiempos                            | [Qwen3 ForcedAligner 0,6B, ONNX q4](https://huggingface.co/valoomba/Qwen3-ForcedAligner-0.6B-ONNX)                              | 1.059.845.860 bytes   |
+| Acordes                            | LV-Chordia: cinco redes CNN + BiLSTM, frontend CQT con afinación y decodificador temporal                                       | 12.672.180 bytes      |
+| Ejecución                          | ONNX Runtime Web, WASM asyncify y JavaScript, servido por la propia web                                                         | Aproximadamente 27 MB |
 
 El modal separa **Acordes · LV-Chordia**, obligatorio, de **Letra**, opcional: Whisper Base, Whisper Small, Qwen 0,6B, Whisper Large v3 Turbo y no extraer letra. Sólo la lista de modelos se desplaza; los encabezados y el detector de acordes permanecen visibles. Muestra los tamaños antes de descargar y continúa directamente al importador. Los acordes se pueden descargar por separado; «No extraer letra» evita descargar voz. Los modelos disponibles muestran **✓ Ya en tu dispositivo** y **Siguiente**; la descarga sólo empieza al pulsar **Descargar y continuar**. Los modelos de voz vienen de revisiones inmutables de Hugging Face; el catálogo fija tamaño y SHA-256. Se comprueban ambos antes de guardar cada archivo. Los archivos completos se reutilizan al reintentar; un archivo incompleto se vuelve a descargar entero. No se descargan modelos automáticamente al visitar la página.
 

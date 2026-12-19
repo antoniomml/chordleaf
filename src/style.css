@@ -3727,6 +3727,17 @@ html[data-keyboard-open]
   margin: 0;
   flex-shrink: 0;
 }
+.audio-song-options .audio-guitar-option {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  min-height: 32px;
+  cursor: pointer;
+}
+.audio-guitar-option small {
+  margin-left: auto;
+  font-size: 12px;
+  color: #b3beb0;
+}
 .audio-song-options .audio-option.is-disabled {
   opacity: 0.38;
   cursor: not-allowed;
@@ -4136,6 +4147,28 @@ html[data-keyboard-open]
   font-size: 13px;
 }
 
+@media (max-height: 760px) {
+  #new-dialog[data-screen="audio"] > #new-description {
+    line-height: 1.4;
+  }
+  .audio-drop {
+    min-height: 90px;
+    gap: 3px;
+    padding: 6px;
+  }
+  #audio-import:has(#audio-player:not([hidden])) .audio-drop {
+    min-height: 52px;
+  }
+  #audio-import:has(#audio-player:not([hidden])) .audio-drop span {
+    display: none;
+  }
+  .audio-song-options {
+    row-gap: 4px;
+    margin-top: 8px;
+    padding-block: 6px;
+  }
+}
+
 #audio-status:empty {
   display: none;
 }
@@ -4258,6 +4291,44 @@ html[data-keyboard-open]
 }
 #audio-browser-model-dialog > :not(.browser-voice-scroll) {
   flex-shrink: 0;
+}
+.browser-voice-options,
+.browser-separation {
+  display: grid;
+  gap: 8px;
+}
+.browser-separation {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.browser-separation .audio-option {
+  margin: 0;
+  min-height: 36px;
+  font-weight: 600;
+}
+#browser-separator-choice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+#browser-separator {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+}
+#browser-separation {
+  margin: 0;
+}
+#audio-browser-model-dialog .browser-separation input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.browser-separation small {
+  color: #b3beb0;
+  font-size: 12px;
 }
 #audio-browser-model-dialog .browser-voice-scroll {
   flex: 1 1 auto;
@@ -4436,7 +4507,9 @@ html[data-keyboard-open]
 }
 
 /* Audio choices share the app's green selection style without moving fields. */
-#new-dialog .audio-option input[type="checkbox"] {
+:is(#new-dialog, #audio-browser-model-dialog)
+  .audio-option
+  input[type="checkbox"] {
   appearance: none;
   width: 18px;
   height: 18px;
@@ -4449,7 +4522,7 @@ html[data-keyboard-open]
   background: #202321;
   cursor: pointer;
 }
-#new-dialog .audio-option input:checked {
+:is(#new-dialog, #audio-browser-model-dialog) .audio-option input:checked {
   border-color: var(--green);
   background: var(--green);
 }
@@ -4940,4 +5013,211 @@ html[data-keyboard-open]
 #sheet-alignment-tools.guide-side.guide-left {
   left: 8px;
   right: auto;
+}
+
+@media screen {
+  #pages .sheet-chord.audio-uncertain {
+    text-decoration: underline dotted #b7610a 0.13em;
+    text-underline-offset: 0.15em;
+  }
+}
+
+/* Local recording review. Keep controls out of the printable page. */
+@media screen {
+  #pages:not(.aligning-chords) .sheet-chord[data-recording] {
+    cursor: pointer;
+  }
+  #audio-review-open {
+    border: 1px solid #536447;
+    border-radius: 8px;
+    background: #2b3628;
+    margin: 0 12px 6px;
+    min-height: 44px;
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  html[data-keyboard-open] #audio-review-open {
+    display: none;
+  }
+  #audio-review {
+    padding: 22px;
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+    overflow: auto;
+    font-size: 14px;
+  }
+  #audio-review h2 {
+    margin: 0 36px 14px 0;
+    font-size: 20px;
+    letter-spacing: -0.4px;
+  }
+  #audio-review button {
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 9px;
+  }
+  #review-close {
+    top: 12px;
+    right: 10px;
+  }
+  .review-nav,
+  .review-player,
+  .review-tools,
+  .review-footer,
+  #review-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .review-nav {
+    text-align: center;
+    background: #171e16;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .review-nav button {
+    font-size: 28px;
+    color: var(--green);
+    background: #293324;
+  }
+  #review-label {
+    display: block;
+    color: var(--green);
+    font-size: 32px;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+  #review-position,
+  #review-time {
+    font-size: 12px;
+    color: #cad7bc;
+    font-variant-numeric: tabular-nums;
+  }
+  #review-line {
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+    padding: 12px 0;
+    font-size: 15px;
+  }
+  #review-line mark {
+    background: var(--green);
+    color: #182118;
+    padding: 1px 5px;
+    margin: 0 2px;
+    border-radius: 5px;
+    font-weight: 700;
+  }
+  #audio-review label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+  }
+  #audio-review input[type="checkbox"] {
+    accent-color: var(--green);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .review-player {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  #review-play,
+  #review-pending,
+  #review-align {
+    color: var(--green);
+    font-weight: 600;
+  }
+  #review-play {
+    padding: 0 10px;
+    background: #35452c;
+  }
+  #review-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  #review-input {
+    min-width: 0;
+    background: #171e16;
+    border: 1px solid #677b57;
+    border-radius: 8px;
+    padding: 8px 12px;
+    height: 44px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  #review-form > :not(#review-input, label[for="review-input"]) {
+    grid-column: 1/-1;
+  }
+  #review-options {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  #review-options button {
+    flex: 1;
+    background: #323d2f;
+    border: 1px solid #4e6142;
+    color: #deefce;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  #review-options button:hover,
+  #review-play:hover {
+    background: #465b39;
+  }
+  #review-error:empty,
+  #review-message:empty {
+    display: none;
+  }
+  #review-error,
+  #review-play-error {
+    color: #ffbd9f;
+  }
+  #review-apply {
+    flex: 1;
+  }
+  .review-footer,
+  .review-tools {
+    gap: 10px;
+  }
+  .review-tools {
+    margin-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  #review-message {
+    color: var(--green);
+    margin-bottom: 6px;
+  }
+  #audio-review small {
+    display: block;
+    color: #b1bfaa;
+    line-height: 1.4;
+  }
+  @media (max-width: 440px) {
+    #audio-review {
+      padding: 16px;
+    }
+    .review-player {
+      font-size: 13px;
+      gap: 4px;
+    }
+    #review-play {
+      padding: 0 6px;
+    }
+    #review-time {
+      font-size: 11px;
+    }
+  }
 }

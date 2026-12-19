@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analysisToText } from "../src/audio-import.js";
+import {
+  rememberAudioReview,
+  audioReview,
+  correctAudioChord,
+  saveReview,
+  reviewChoices,
+} from "../src/audio-review.js";
+import { chordChoices } from "../src/browser-audio/chord-choices.js";
+
+function fixture(labels, guitar = false) {
+  const timeline = [],
+    marks = [];
+  const source = {
+    version: 1,
+    duration: labels.length,
+    words: [],
+    chords: labels.map((label, start) => ({
+      start,
+      end: start + 1,
+      label,
+      review: start === 0 || start === 2,
+    })),
+  };
+  const copy = structuredClone(source);
+  const song = { text: analysisToText(source, marks, { guitar, timeline }) };
+  assert.deepEqual(source, copy);
+  rememberAudioReview(song, {
+    timeline,
+    file: new Blob(["PRIVATE RECORDING"]),
+  });
+  return { song, marks, state: audioReview(song) };
+}
+
+test("simplified chords retain their original interval and suggestions without saving audio", () => {
+  const { song, state, marks } = fixture(["G7/B", "Gmaj7", "N", "G"], true);
+  assert.equal(song.text, "[G] [G]");
+  assert.deepEqual(marks, [{ line: 0, offset: 0 }]);
+  assert.deepEqual(
+    state.entries.map((e) => [e.start, e.end]),
+    [
+      [0, 2],
+      [3, 4],
+    ],
+  );
+  assert.deepEqual(reviewChoices(state.entries[0], state.entries).slice(0, 2), [
+    "G7/B",
+    "Gmaj7",
+  ]);
+  assert.deepEqual(Object.keys(song), ["text"]);
+  assert.equal(audioReview(structuredClone(song)), undefined);
+});
+test("batch changes only exact tokens across lines, leaving lyrics and other review anchors intact", () => {
+  const { state, song } = fixture([
+    "G",
+    "G7",
+    "C",
+    "G",
+    "G/B",
+    "D",
+    "E",
+    "F",
+    "G",
+  ]);
+  const before = song.text;
+  const result = correctAudioChord(state, 0, " Bbmaj7 ", true);
+  assert.equal(
+    result.text,
+    "[Bbmaj7] [G7] [C] [Bbmaj7] [G/B] [D] [E] [F]\n[Bbmaj7]",
+  );
+  assert.equal(result.count, 3);
+  assert.equal(result.entries[2].review, true);
+  assert.equal(result.entries[0].review, false);
+  for (const e of result.entries)
+    assert.ok(
+      result.text.split("\n")[e.line].startsWith("[" + e.label + "]", e.offset),
+    );
+  saveReview(result.text, state, result.entries);
+  song.text = result.text;
+  assert.equal(correctAudioChord(state, 2, "Em", false).count, 1);
+  song.text = before;
+  assert.equal(audioReview(song).entries[0].review, true);
+  assert.equal(state.entries[2].offset, 9);
+});
+test("confirming preserves text, bad chords never modify the document, and ambiguous anchors disappear", () => {
+  const { state, song } = fixture(["C", "F", "G"]);
+  for (const s of ["", "[G]", "C] [G", "C\nD", "xyz"])
+    assert.equal(correctAudioChord(state, 0, s, false), undefined);
+  const confirmed = correctAudioChord(state, 0, "C", false);
+  assert.equal(confirmed.text, song.text);
+  assert.equal(confirmed.entries[0].review, false);
+  assert.equal(state.entries[0].review, true);
+  song.text = "[C]Hola\n[F]y [G]adiós";
+  assert.equal(audioReview(song).entries[2].offset, 5);
+  const next = correctAudioChord(state, 1, "F#m", false);
+  assert.equal(next.text, "[C]Hola\n[F#m]y [G]adiós");
+  song.text = "[C]Hola\n[C]otra letra";
+  assert.deepEqual(
+    audioReview(song).entries.map((e) => e.label),
+    ["C"],
+  );
+});
+test("alternative triads come from the right time span, excluding silence and the current chord", () => {
+  const triads = new Float32Array(4 * 73);
+  for (let i = 0; i < 4; i++) {
+    triads[i * 73] = 0.1;
+    triads[i * 73 + 1] = 0.55;
+    triads[i * 73 + (i < 2 ? 13 : 8)] = 0.35;
+  }
+  const current = [
+    { start: 0, end: 2, label: "C" },
+    { start: 2, end: 4, label: "C" },
+  ];
+  const choices = chordChoices(
+    current,
+    [current[0], { label: "Cadd9" }],
+    triads,
+    1,
+  );
+  assert.deepEqual(
+    choices.map((c) => c.alternatives),
+    [["Cm"], ["Cadd9", "G"]],
+  );
+  assert.equal(current[0].alternatives, undefined);
+});

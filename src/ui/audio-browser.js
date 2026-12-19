@@ -44,7 +44,7 @@ export function setupBrowserModels(refresh, busyChanged) {
       </div>
     </fieldset>
     <div class="browser-voice-heading" id="browser-voice-heading">Letra <span class="audio-section-badge">Opcional</span></div>
-    <div class="browser-voice-scroll" role="radiogroup" aria-labelledby="browser-voice-heading">
+    <div class="browser-voice-scroll"><div class="browser-voice-options" role="radiogroup" aria-labelledby="browser-voice-heading">
       ${["whisper", "whisper-small", "qwen", "whisper-turbo"]
         .map((id) => [id, whisperModels[id]])
         .map(([id, model]) =>
@@ -68,6 +68,14 @@ export function setupBrowserModels(refresh, busyChanged) {
           <span><strong>No extraer letra</strong><small>Sólo acordes</small></span></label>
       </div>
     </div>
+    <div class="browser-separation">
+       <label class="audio-option"><input id="browser-separation" type="checkbox" disabled /> Separar voz e instrumentos</label>
+       <label id="browser-separator-choice">Motor de separación
+       <select id="browser-separator"><option value="separation">Spleeter</option><option value="demucs">HTDemucs · Beta</option></select></label>
+       <small>Usa los instrumentos para los acordes. Whisper puede reintentar tramos de letra con la voz aislada.</small>
+       <small id="browser-demucs-warning" hidden>HTDemucs necesita más memoria y puede tardar más que la canción.</small>
+       <div class="browser-model-storage"><span id="browser-separation-state"></span><button type="button" id="browser-separation-download" class="primary browser-model-download">Descargar</button><button type="button" id="browser-separation-remove" class="audio-text-button" hidden>Borrar</button></div>
+    </div></div>
     <progress id="browser-model-progress" max="1" hidden></progress><p id="browser-model-status" role="status" aria-live="polite" hidden></p>
     <p id="browser-runtime-size" class="browser-runtime-size"></p>
     <div class="dialog-actions browser-model-footer"><p id="browser-model-note" class="browser-model-note"></p><button type="button" id="browser-model-stop" hidden>Pausar descarga</button><button type="button" id="browser-model-next" class="primary">Siguiente</button></div>`;
@@ -111,6 +119,24 @@ export function setupBrowserModels(refresh, busyChanged) {
         : ready.modelFiles?.[bundle]);
       remove.disabled = busy;
     }
+    const separator = $("browser-separation");
+    const choice = $("browser-separator");
+    if (hardware?.mobile) choice.value = "separation";
+    $("browser-separator-choice").hidden = Boolean(hardware?.mobile);
+    choice.disabled = busy;
+    const bundle = choice.value;
+    $("browser-demucs-warning").hidden = bundle !== "demucs";
+    separator.disabled = busy || !ready[bundle];
+    if (!ready[bundle]) separator.checked = false;
+    $("browser-separation-download").hidden = Boolean(ready[bundle]);
+    $("browser-separation-download").disabled = busy;
+    $("browser-separation-remove").hidden = !(bundle === "demucs"
+      ? ready.hasDemucsFiles
+      : ready.hasSeparationFiles);
+    $("browser-separation-remove").disabled = busy;
+    $("browser-separation-state").textContent = ready[bundle]
+      ? t("✓ Ya en tu dispositivo")
+      : sizeLabel(ready.missingModelBytes?.[bundle] ?? bundleBytes(bundle));
     $("browser-model-device").hidden = Boolean(hardware?.gpu);
     $("browser-model-device").textContent = t(
       hardware?.webkit
@@ -170,6 +196,8 @@ export function setupBrowserModels(refresh, busyChanged) {
     const data = await browserReadiness();
     if (current !== generation) return false;
     ready = data;
+    if (data.demucs && !data.hasSeparationFiles)
+      $("browser-separator").value = "demucs";
     const saved = browserAudioPreference();
     selected =
       modelChoices.includes(saved) && supportsBrowserModel(saved, hardware)
@@ -263,6 +291,8 @@ export function setupBrowserModels(refresh, busyChanged) {
     try {
       ready = await browserReadiness();
       if (current !== generation) return;
+      if (success && bundle === $("browser-separator").value)
+        $("browser-separation").checked = Boolean(ready[bundle]);
       if (success && continueToSong) applySelection();
       await refresh();
       if (success && continueToSong && current === generation) {
@@ -275,6 +305,13 @@ export function setupBrowserModels(refresh, busyChanged) {
     }
   }
   $("browser-model-next").onclick = () => download(selected);
+  $("browser-separator").onchange = () => {
+    $("browser-separation").checked = false;
+    render();
+  };
+  $("browser-separation").onchange = render;
+  $("browser-separation-download").onclick = () =>
+    download($("browser-separator").value, false);
   $("browser-chords-download").onclick = () => download("chords", false);
   $("browser-model-stop").onclick = () => controller?.abort();
   function close() {
@@ -287,13 +324,16 @@ export function setupBrowserModels(refresh, busyChanged) {
     if (analyzing) event.preventDefault();
     else close();
   });
-  for (const bundle of modelChoices)
-    $("browser-" + bundle + "-remove").onclick = async () => {
+  for (const item of [...modelChoices, "separation"])
+    $("browser-" + item + "-remove").onclick = async () => {
+      const bundle =
+        item === "separation" ? $("browser-separator").value : item;
       const current = generation;
       checking = true;
       render();
       try {
         await removeBrowserModels(bundle);
+        if (item === "separation") $("browser-separation").checked = false;
         ready = await browserReadiness();
         if (current !== generation) return;
         await refresh();

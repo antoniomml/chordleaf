@@ -1,4 +1,5 @@
 """Download only pinned public model assets into ignored local research storage."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import urllib.request
@@ -6,6 +7,8 @@ import json
 
 ROOT = Path('artifacts/browser-audio/models')
 MODELS = {
+ 'demucs': ('VannethYann/htdemucs-onnx', '81b5a756ea443481d504e0aa7d17626578e53bd1', ['htdemucs.onnx']),
+ 'separation': ('csukuangfj/sherpa-onnx-spleeter-2stems', '7001ba316a615cacddb3f9ef3ec416661a277e26', ['vocals.onnx', 'accompaniment.onnx']),
  'whisper': ('onnx-community/whisper-base_timestamped', '608c49e61301901684bc36cac8f74b95ff6b5a8e', [
    'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx',
    'config.json', 'generation_config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json']),
@@ -36,6 +39,10 @@ def download(task):
  print(name, filename, dest.stat().st_size, flush=True)
 
 if __name__ == '__main__':
- tasks = [(name, repo, revision, filename) for name, (repo, revision, files) in MODELS.items() for filename in files]
+ parser = argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('--models', nargs='+', choices=sorted(MODELS), default=list(MODELS))
+ selected = parser.parse_args().models
+ tasks = [(name, repo, revision, filename) for name, (repo, revision, files) in MODELS.items()
+          if name in selected for filename in files]
  with ThreadPoolExecutor(max_workers=3) as executor:
   list(executor.map(download, tasks))

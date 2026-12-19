@@ -1,3 +1,4 @@
+import { guitarChord } from "./guitar-chords.js";
 import { lyricLineStarts } from "./audio-lyric-lines.js";
 import { chordRE } from "./music.js";
 
@@ -69,18 +70,28 @@ function sheetWords(words) {
   });
 }
 
-export function analysisToText(input) {
+export function analysisToText(
+  input,
+  reviewMarks,
+  { guitar = false, timeline } = {},
+) {
   const data = validateAnalysis(input);
   const chords = [];
-  for (const chord of data.chords) {
+  for (const original of data.chords) {
+    const chord = guitar
+      ? { ...original, label: guitarChord(original.label) }
+      : original;
     const prior = chords.at(-1);
     if (chord.label === "N") continue;
     if (
       prior?.label === chord.label &&
       Math.abs(prior.end - chord.start) < 0.001
-    )
+    ) {
       prior.end = chord.end;
-    else chords.push({ ...chord });
+      prior.review ||= chord.review;
+      if (timeline && prior.original !== original.label && !prior.variation)
+        prior.variation = original.label;
+    } else chords.push({ ...chord, original: original.label });
   }
   const words = sheetWords(data.words);
   const starts = lyricLineStarts(words);
@@ -173,6 +184,39 @@ export function analysisToText(input) {
   }
   flush();
   if (index < chords.length) instrumental(chords.slice(index), "Final");
+  if (reviewMarks || timeline) {
+    let position = 0;
+    for (const [line, raw] of lines.entries()) {
+      for (const match of raw.matchAll(/\[([^\[\]]+)\]/g)) {
+        if (!chordRE.test(match[1])) continue;
+        const chord = chords[position++];
+        if (chord?.label !== match[1]) continue;
+        if (chord.review) reviewMarks?.push({ line, offset: match.index });
+        if (timeline) {
+          const { start, end, label, original, review } = chord;
+          const alternatives = Array.isArray(chord.alternatives)
+            ? chord.alternatives
+                .slice(0, 2)
+                .filter(
+                  (c) =>
+                    typeof c === "string" && c.length <= 80 && chordRE.test(c),
+                )
+            : [];
+          if (chord.variation) alternatives.unshift(chord.variation);
+          timeline.push({
+            line,
+            offset: match.index,
+            start,
+            end,
+            label,
+            original,
+            alternatives,
+            review: Boolean(review),
+          });
+        }
+      }
+    }
+  }
   return lines.join("\n");
 }
 

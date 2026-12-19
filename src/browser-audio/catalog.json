@@ -280,5 +280,27 @@
       "bytes": 3120768,
       "sha256": "b96caee856dbc76afa571ca15ae435bc5d8957f3f1ab033d1be983fc9eb330e6"
     }
+  ],
+  "separation": [
+    {
+      "name": "vocals.onnx",
+      "url": "https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems/resolve/7001ba316a615cacddb3f9ef3ec416661a277e26/vocals.onnx",
+      "bytes": 39318336,
+      "sha256": "bdc16ab6bf6117ddd4842c19e80e40e2be188fc555295064d424616b0224ac97"
+    },
+    {
+      "name": "accompaniment.onnx",
+      "url": "https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems/resolve/7001ba316a615cacddb3f9ef3ec416661a277e26/accompaniment.onnx",
+      "bytes": 39318343,
+      "sha256": "671ace17acd3720674a2bc14de32ac6292453dec20d9eb0ba4255d4ad8e3d8c0"
+    }
+  ],
+  "demucs": [
+    {
+      "name": "htdemucs.onnx",
+      "url": "https://huggingface.co/VannethYann/htdemucs-onnx/resolve/81b5a756ea443481d504e0aa7d17626578e53bd1/htdemucs.onnx",
+      "bytes": 168680042,
+      "sha256": "8a004434f8ba01c464c65abda3bad9e71a895446c5b09dd363f0d9ae6f9d15fe"
+    }
   ]
 }
