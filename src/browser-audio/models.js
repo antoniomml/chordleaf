@@ -7,6 +7,8 @@ import { whisperModels, browserLyricModels } from "./lyric-models.js";
 export const MODEL_CACHE = "chordleaf-audio-models-v1";
 export const bundles = {
   chords: ["chords"],
+  separation: ["separation"],
+  demucs: ["demucs"],
   ...Object.fromEntries(
     Object.keys(whisperModels).map((name) => [name, ["chords", name]]),
   ),
@@ -68,6 +70,10 @@ async function readBrowserReadiness() {
   );
   return {
     available: neural,
+    demucs: !hardware.mobile && installed("demucs"),
+    hasDemucsFiles: hasFiles(["demucs"]),
+    separation: installed("separation"),
+    hasSeparationFiles: hasFiles(["separation"]),
     neural,
     lyrics: Object.keys(whisperModels).some(
       (name) => lyricModels[name] && supportsBrowserModel(name, hardware),
@@ -252,8 +258,8 @@ export async function removeBrowserModels(bundle) {
       ? ["qwen", "aligner"]
       : whisperModels[bundle]
         ? [bundle]
-        : bundle === "chords"
-          ? ["chords"]
+        : ["chords", "separation", "demucs"].includes(bundle)
+          ? [bundle]
           : null;
   if (!names) throw new Error("Unknown browser model");
   const cache = await caches.open(MODEL_CACHE);

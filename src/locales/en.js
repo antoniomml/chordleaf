@@ -1,5 +1,22 @@
 // Spanish source copy -> English UI copy. Song content is never translated.
 export default {
+  "Escuchar y revisar": "Listen and review",
+  Escuchar: "Listen",
+  Detener: "Stop",
+  "En bucle": "Loop",
+  Acorde: "Chord",
+  Alternativas: "Alternatives",
+  "Ajustar posición": "Adjust position",
+  Confirmar: "Confirm",
+  "Aplicar a todas las apariciones de": "Apply to all occurrences of",
+  "Siguiente duda": "Next uncertain chord",
+  "Última duda": "Last uncertain chord",
+  "Acordes revisados": "Chords reviewed",
+  "Cambio deshecho": "Change undone",
+  "El audio solo está disponible mientras esta canción siga abierta.":
+    "Audio is only available while this song stays open.",
+  "No se puede reproducir este archivo. Puedes seguir corrigiendo los acordes.":
+    "Cannot play this file. You can still edit the chords.",
   "OCR local": "Local OCR",
   "No se pudo cargar el OCR local.": "Could not load local OCR.",
   "El OCR ha tardado demasiado. Divide el PDF en archivos más pequeños.":
@@ -183,6 +200,26 @@ export default {
   "Cargando Whisper…": "Loading Whisper…",
   "Cargando Qwen…": "Loading Qwen…",
   "Obteniendo letra y acordes…": "Getting lyrics and chords…",
+  "Separar voz e instrumentos": "Separate vocals and instruments",
+  "Usa los instrumentos para los acordes. Whisper puede reintentar tramos de letra con la voz aislada.":
+    "Uses instruments for chords. Whisper can retry passages with isolated vocals.",
+  "Motor de separación": "Separation model",
+  "HTDemucs necesita más memoria y puede tardar más que la canción.":
+    "HTDemucs needs more memory and can take longer than the song itself.",
+  "Separando voz e instrumentos…": "Separating vocals and instruments…",
+  "No se pudo separar el audio. Prueba sin separación o con un fragmento más corto.":
+    "Audio separation failed. Try without separation or use a shorter clip.",
+  "Se ha vuelto a transcribir parte de la letra con la voz aislada. Revisa ese fragmento.":
+    "Part of the lyrics was transcribed again using isolated vocals. Check that passage.",
+  "Revisar acordes": "Review chords",
+  "Acorde dudoso": "Uncertain chord",
+  "Acorde dudoso. Pulsa para revisarlo.": "Uncertain chord. Select to review.",
+  "Los acordes dudosos aparecen subrayados en la hoja.":
+    "Uncertain chords are underlined on the sheet.",
+  "Idioma estimado": "Estimated language",
+  "El idioma es dudoso. Si la letra falla, elige el idioma al importar.":
+    "Language detection was uncertain. If the lyrics look wrong, choose the language when importing.",
+  "Identificando el idioma…": "Identifying language…",
   "Obteniendo letra…": "Transcribing lyrics…",
   "Situando la letra…": "Aligning lyrics…",
   "Detectando acordes…": "Detecting chords…",
@@ -252,6 +289,7 @@ export default {
     "The Mac release is in preparation.",
   "Elige una grabación": "Choose a recording",
   "o arrástrala aquí": "or drag it here",
+  "Guitarra fácil": "Easy guitar",
   "Incluir la letra": "Include lyrics",
   Idioma: "Language",
   "Activar la letra": "Enable lyrics",

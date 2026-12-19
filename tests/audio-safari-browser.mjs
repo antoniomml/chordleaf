@@ -35,7 +35,11 @@ for (let i = 0; i < rate * seconds; i++) {
   );
   buffer.writeInt16LE(Math.round(tone * 6000), 44 + i * 2);
 }
-const file = { name: "private-recording.wav", mimeType: "audio/wav", buffer };
+const vocalSong = process.env.CHORDLEAF_VOCAL_TEST;
+const fullSong = vocalSong || process.env.CHORDLEAF_AAM;
+const file = fullSong
+  ? fullSong + (vocalSong ? "/0020.wav" : "/0019.wav")
+  : { name: "private-recording.wav", mimeType: "audio/wav", buffer };
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch();
   try {
@@ -100,6 +104,7 @@ for (const engine of [chromium, webkit]) {
     await expect(page.locator("#audio-browser-model-dialog")).toBeVisible();
     await expect(page.locator("#browser-model-qwen")).toBeDisabled();
     await expect(page.locator("#browser-model-whisper-turbo")).toBeDisabled();
+    await expect(page.locator("#browser-separator")).toBeHidden();
     await expect(page.locator("#browser-turbo-device")).toContainText(
       "Base o Small",
     );
@@ -146,19 +151,50 @@ for (const engine of [chromium, webkit]) {
     await page.locator("#audio-file").setInputFiles(file);
     await page.locator("#audio-analyze").click();
     await expect(page.locator("#new-dialog")).not.toBeVisible({
-      timeout: 60000,
+      timeout: fullSong ? 240000 : 60000,
     });
     const result = await page.evaluate(() => window.audioResults.at(-1));
-    assert.ok(Math.abs(result.duration - seconds) < 0.001);
+    if (fullSong) {
+      const expected = JSON.parse(
+        await readFile(
+          fullSong + (vocalSong ? "/fine.json" : "/wave.json"),
+          "utf8",
+        ),
+      );
+      const changes = expected.hybrid.filter(
+        (e, i) => expected.previous[i].label !== e.label,
+      );
+      assert.ok(changes.length > 0);
+      assert.ok(Math.abs(result.duration - expected.hybrid.at(-1).end) < 0.01);
+      const match = (e) =>
+        result.chords.find(
+          (c) =>
+            c.start <= (e.start + e.end) / 2 && c.end > (e.start + e.end) / 2,
+        )?.label === e.label;
+      const matches = expected.hybrid.filter(match).length;
+      console.log(
+        engine.name(),
+        matches,
+        expected.hybrid.length,
+        changes.filter(match).length,
+        changes.length,
+      );
+      assert.ok(matches >= 0.95 * expected.hybrid.length);
+      assert.ok(changes.every(match));
+    } else assert.ok(Math.abs(result.duration - seconds) < 0.001);
     assert.deepEqual(result.words, []);
     assert.ok(result.chords.filter((chord) => chord.label !== "N").length >= 3);
-    assert.equal(result.engines.chords, "lv-chordia-web-v1/nnAudio-tuned");
+    assert.equal(
+      result.engines.chords,
+      "lv-chordia-web-v1/nnAudio-tuned+chordleaf-wave-v1+partials-v1",
+    );
     assert.match(await page.locator("#source").inputValue(), /\[[A-G]/);
     assert.deepEqual(
       remote,
       [],
       "Chord download and inference are entirely local",
     );
+    if (fullSong) continue;
     await page.locator("#mobile-tab-plus").click();
     await page.locator("#audio").click();
     await expect(page.locator("#audio-diagnostic-options")).toBeVisible();

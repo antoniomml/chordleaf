@@ -1,6 +1,8 @@
-import { chromium, expect } from "@playwright/test";
+import { chromium, webkit, expect } from "@playwright/test";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ headless: true });
+const browser = await (process.env.REVIEW_WEBKIT ? webkit : chromium).launch({
+  headless: true,
+});
 const url = process.env.CHORDLEAF_URL || "http://localhost:5173";
 const fixture = {
   version: 1,
@@ -12,15 +14,21 @@ const fixture = {
   ],
   chords: [
     { start: 0, end: 2, label: "Cmaj7" },
-    { start: 2, end: 6, label: "G7/B" },
+    { start: 2, end: 6, label: "G7/B", review: true },
   ],
 };
 try {
   const page = await browser.newPage({
     locale: "es-ES",
+    serviceWorkers: "block",
     viewport: { width: 1280, height: 1000 },
   });
   await page.addInitScript(() => {
+    const OriginalAudio = window.Audio;
+    window.Audio = function () {
+      window.reviewAudio = new OriginalAudio();
+      return window.reviewAudio;
+    };
     const OriginalWorker = window.Worker;
     window.holdFit = false;
     window.Worker = class extends OriginalWorker {
@@ -51,7 +59,7 @@ try {
   let available = false,
     mode = "ok",
     qwen = false;
-  await page.route("**/api/audio-import*", async (route) => {
+  await page.route(/\/api\/audio-import(?:\?|$)/, async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({ json: { available, qwen, lyrics: !qwen } });
     assert.equal(
@@ -77,13 +85,24 @@ try {
                 chords: [{ start: 0, end: 6, label: "N" }],
               }
             : mode === "partial"
-              ? { ...fixture, words: [], warnings: ["lyrics-failed"] }
+              ? {
+                  ...fixture,
+                  words: [],
+                  chords: [
+                    fixture.chords[0],
+                    { ...fixture.chords[1], end: 2.6 },
+                    { start: 2.6, end: 4, label: "C" },
+                    { start: 4, end: 6, label: "G7/B" },
+                  ],
+                  warnings: ["lyrics-failed"],
+                }
               : qwen
                 ? { ...fixture, warnings: ["alignment-approximate"] }
                 : fixture,
       })
       .catch(() => {});
   });
+
   await page.goto(url);
   await page.locator("#empty-new").click();
   await page.locator("#audio").click();
@@ -118,6 +137,7 @@ try {
       .locator("#audio-file")
       .setInputFiles({ name: "Mi prueba.wav", mimeType: "audio/wav", buffer });
   await upload();
+  await expect(page.locator("#audio-guitar")).not.toBeChecked();
   mode = "error";
   await page.locator("#audio-analyze").click();
   await page.locator("#import-error").waitFor({ state: "visible" });
@@ -163,12 +183,66 @@ try {
     /añadirla en el editor/,
   );
   assert.equal(await page.locator("#source").isVisible(), true);
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(1);
+  await expect(page.locator("#issue-count")).toContainText("Revisar acordes");
   // dialog.close hides the dialog immediately but queues its close event,
   // which resets playback. Assert completion of that cleanup, not its timing.
   await expect
     .poll(() => page.locator("#audio-player").getAttribute("src"))
     .toBeNull();
 
+  const review = page.locator("#audio-review");
+  const source = page.locator("#source");
+  await page.locator("#audio-review-open").click();
+  await expect(review).toBeVisible();
+  await expect(page.locator("#review-label")).toHaveText("G7/B");
+  await expect(page.locator("#review-time")).toHaveText("0:02.00 – 0:02.60");
+  await review.screenshot({ path: "artifacts/review-desktop.png" });
+  await page.locator("#review-play").click();
+  await page.waitForFunction(
+    () => window.reviewAudio.currentTime >= 2 && !window.reviewAudio.paused,
+  );
+  await page.waitForFunction(() => window.reviewAudio.paused);
+  assert.ok(
+    await page.evaluate(
+      () => Math.abs(window.reviewAudio.currentTime - 2.6) < 0.2,
+    ),
+  );
+  await page.locator("#review-loop").check();
+  await page.locator("#review-play").click();
+  await page.waitForTimeout(900);
+  assert.ok(
+    await page.evaluate(
+      () => !window.reviewAudio.paused && window.reviewAudio.currentTime < 2.8,
+    ),
+  );
+  await page.locator("#review-next").click();
+  await expect(page.locator("#review-label")).toHaveText("C");
+  assert.ok(await page.evaluate(() => window.reviewAudio.paused));
+  await page.locator("#review-pending").click();
+  await page.locator("#review-input").fill("invalid");
+  await page.locator("#review-apply").click();
+  await expect(page.locator("#review-error")).toBeVisible();
+  await page
+    .locator("#review-options")
+    .getByRole("button", { name: "G", exact: true })
+    .click();
+  await expect(page.locator("#review-all")).not.toBeChecked();
+  await page.locator("#review-all").check();
+  await page.locator("#review-apply").click();
+  await expect(source).toHaveValue("[Cmaj7] [G] [C] [G]");
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(0);
+  await page.locator("#review-undo").click();
+  await expect(source).toHaveValue("[Cmaj7] [G7/B] [C] [G7/B]");
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(1);
+  await page.locator("#review-input").fill("Am9");
+  await page.locator("#review-apply").click();
+  await expect(source).toHaveValue("[Cmaj7] [Am9] [C] [G7/B]");
+  await page.locator("#review-close").click();
+  await page.waitForFunction(() => !window.reviewAudio.hasAttribute("src"));
+  await page.locator('#pages [data-recording="3"]').click();
+  await expect(page.locator("#review-time")).toHaveText("0:04.00 – 0:06.00");
+  await page.keyboard.press("Escape");
   mode = "ok";
   qwen = true;
   await page.setViewportSize({ width: 390, height: 844 });
@@ -198,13 +272,50 @@ try {
     ),
     true,
   );
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(1);
+  await page.locator('.rail [data-mobile-view="preview"]').click();
+  await page.locator("#issue-count").click();
+  await expect(review).toBeVisible();
+  await review.screenshot({ path: "artifacts/review-mobile.png" });
+  assert.ok(await review.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await page.locator("#review-align").click();
+  await expect(page.locator("#sheet-alignment-selection")).toHaveText("G7/B");
+  await page.locator("#sheet-alignment-done").click();
+  await page.locator('.rail [data-mobile-view="edit"]').click();
   await page.locator("#source").fill("[C]Letra corregida [G]a mano");
   await page.waitForFunction(() =>
     JSON.parse(localStorage.getItem("chordleaf-v1")).songs.some((song) =>
       song.text.includes("Letra corregida"),
     ),
   );
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(0);
   await page.screenshot({ path: "artifacts/audio-import-mobile.png" });
+  await page.locator("#mobile-tab-plus").click();
+  await page.locator("#audio").click();
+  await page.waitForFunction(
+    () => !document.querySelector("#audio-file").disabled,
+  );
+  await page.locator("#audio-guitar").check();
+  await upload();
+  await page.locator("#audio-analyze").click();
+  await page.locator("#new-dialog").waitFor({ state: "hidden" });
+  await expect(page.locator("#source")).toHaveValue(
+    "[Intro] [C]\nHola [G]mundo",
+  );
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(1);
+  await page.locator("#audio-review-open").click();
+  await expect(page.locator("#review-label")).toHaveText("G");
+  await page
+    .locator("#review-options")
+    .getByRole("button", { name: "G7/B", exact: true })
+    .click();
+  await page.locator("#review-apply").click();
+  await expect(source).toHaveValue("[Intro] [C]\nHola [G7/B]mundo");
+  await page.locator("#review-undo").click();
+  await page.locator("#review-apply").click();
+  await page.locator("#review-pending").click();
+  await expect(review).not.toBeVisible();
+  await expect(page.locator("#pages .audio-uncertain")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.screenshot({ path: "artifacts/audio-import-desktop.png" });
   assert.equal(errors.length, 0, errors.join("\n"));

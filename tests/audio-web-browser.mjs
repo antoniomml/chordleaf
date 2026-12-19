@@ -2,6 +2,7 @@ import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import axe from "axe-core";
+import catalog from "../src/browser-audio/catalog.json" with { type: "json" };
 const browser = await chromium.launch({ headless: true });
 const url = process.env.CHORDLEAF_URL || "http://localhost:5173";
 try {
@@ -93,6 +94,24 @@ try {
       state,
     );
   }
+  assert.equal(await page.locator("#browser-separation").isDisabled(), true);
+  assert.match(
+    await page.locator("#browser-separation-state").textContent(),
+    /79 MB/,
+  );
+  const separator = page.locator("#browser-separator");
+  await separator.selectOption("demucs");
+  assert.match(
+    await page.locator("#browser-separation-state").textContent(),
+    /169 MB/,
+  );
+  assert.equal(await page.locator("#browser-demucs-warning").isVisible(), true);
+  assert.equal(await page.locator("#browser-separation").isDisabled(), true);
+  await separator.selectOption("separation");
+  assert.equal(
+    await page.locator("#browser-demucs-warning").isVisible(),
+    false,
+  );
   const mandatory = page.locator("#browser-required-chords");
   assert.equal(await mandatory.isChecked(), true);
   assert.equal(await mandatory.isDisabled(), true);
@@ -434,6 +453,38 @@ try {
     assert.deepEqual(offlineResult.chords, result.chords);
     assert.equal(await page.locator("#source").inputValue(), importedText);
     assert.equal(await page.locator(".tab").count(), 2);
+    await page.locator("#audio-review-open").click();
+    await checkAccessibility("offline chord review");
+    await page.evaluate(() => {
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        HTMLMediaElement.prototype.play = play;
+        this.addEventListener(
+          "playing",
+          () => {
+            window.localPlayback = this.currentSrc;
+          },
+          { once: true },
+        );
+        return play.call(this);
+      };
+    });
+    await page.locator("#review-play").click();
+    await page.waitForFunction(
+      () => window.localPlayback?.startsWith("blob:"),
+      null,
+      { timeout: 5000 },
+    );
+    await page.locator("#review-options button").first().click();
+    await page.locator("#review-apply").click();
+    assert.notEqual(await page.locator("#source").inputValue(), importedText);
+    await page.locator("#review-undo").click();
+    assert.equal(await page.locator("#source").inputValue(), importedText);
+    await page.locator("#review-close").click();
+    assert.deepEqual(uploads, []);
+    console.log(
+      "Offline chord review: accessibility, local playback, correction and undo passed.",
+    );
     await context.setOffline(false);
   }
   assert.deepEqual(errors, []);
@@ -452,7 +503,48 @@ try {
       () => !document.querySelector("#audio-file").disabled,
     );
   }
+  // Simulate damaged cached weights. The optional worker must fail locally,
+  // keep the current song intact and allow independent removal of its files.
+  await page.evaluate(
+    async (files) => {
+      const cache = await caches.open("chordleaf-audio-models-v1");
+      for (const file of files)
+        await cache.put(file.url, new Response("invalid"));
+    },
+    [...catalog.separation, ...catalog.demucs],
+  );
   await page.locator("#audio-model-settings").click();
+  await separator.selectOption("demucs");
+  await page.locator("#browser-separation").check();
+  await separator.selectOption("separation");
+  assert.equal(await page.locator("#browser-separation").isChecked(), false);
+  await page.locator("#browser-separation").check();
+  await page.locator("#browser-model-chords").check();
+  await page.locator("#browser-model-next").click();
+  await page
+    .locator("#audio-file")
+    .setInputFiles({ name: "local.wav", mimeType: "audio/wav", buffer });
+  await page.locator("#audio-analyze").click();
+  await page
+    .locator("#import-error")
+    .waitFor({ state: "visible", timeout: 30000 });
+  assert.match(
+    await page.locator("#import-error").textContent(),
+    /separar el audio/,
+  );
+  assert.equal(await page.locator("#source").inputValue(), importedText);
+  await page.locator("#audio-model-settings").click();
+  await page.locator("#browser-separation-remove").click();
+  await page.locator("#browser-separation-remove").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#browser-separation").isChecked(), false);
+  assert.equal(await page.locator("#browser-separation").isDisabled(), true);
+  await separator.selectOption("demucs");
+  assert.equal(await page.locator("#browser-separation").isEnabled(), true);
+  await page.locator("#browser-separation-remove").click();
+  await page.locator("#browser-separation-remove").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#browser-separation").isDisabled(), true);
+  assert.equal(await page.locator("#browser-chords-remove").isVisible(), true);
+  assert.deepEqual(uploads, []);
   await page.locator("#browser-chords-remove").click();
   await page.locator("#browser-chords-remove").waitFor({ state: "hidden" });
   assert.match(
@@ -482,7 +574,15 @@ try {
     await english.locator("#browser-chords-state").textContent(),
     /Download.*13 MB/,
   );
+  assert.match(
+    await english.locator("#browser-separator-choice").textContent(),
+    /Separation model/,
+  );
   await english.locator("#browser-model-close").click();
+  assert.equal(
+    await english.getByRole("checkbox", { name: /Easy guitar/ }).count(),
+    1,
+  );
   assert.equal(
     await english.getByText("Use audio from YouTube", { exact: true }).count(),
     0,

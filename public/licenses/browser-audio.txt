@@ -329,3 +329,74 @@ https://huggingface.co/onnx-community/whisper-base_timestamped
 Based on OpenAI Whisper Base, https://huggingface.co/openai/whisper-base
 Revision: 608c49e61301901684bc36cac8f74b95ff6b5a8e
 Weights are downloaded only after explicit user action, not redistributed here.
+
+Audio separation and optional conversions — provenance
+-------------------------------------------------------
+
+Spleeter 2 stems
+Copyright (c) 2019-present, Deezer SA.
+MIT license (permission and warranty text as reproduced above for LV-Chordia).
+Source: https://github.com/deezer/spleeter
+License: https://github.com/deezer/spleeter/blob/master/LICENSE
+Hennequin et al., JOSS 5(50), 2154 (2020), p. 3, explicitly describe
+the source and pre-trained models as MIT licensed.
+https://joss.theoj.org/papers/10.21105/joss.02154.pdf
+ONNX conversion by csukuangfj, revision 7001ba316a615cacddb3f9ef3ec416661a277e26:
+https://huggingface.co/csukuangfj/sherpa-onnx-spleeter-2stems
+There is no separate license tag on this conversion. The ONNX weights
+are fetched on explicit request and are not bundled in the website.
+
+Whisper upstream code and weights: https://github.com/openai/whisper#license
+Base and Small on Hugging Face declare Apache-2.0; Large v3 Turbo declares MIT.
+https://huggingface.co/openai/whisper-base
+https://huggingface.co/openai/whisper-small
+https://huggingface.co/openai/whisper-large-v3-turbo
+The onnx-community timestamped conversions have no separate license tag.
+Their URLs, immutable revisions and SHA-256 digests are recorded in
+src/browser-audio/catalog.json. They are not bundled in the website.
+
+No GuitarSet, Vocadito or Jam-ALT recordings, annotations or lyrics are
+distributed with Chordleaf. These datasets are used only for evaluation.
+
+HTDemucs (optional, local inference)
+Copyright (c) Meta Platforms, Inc. and affiliates.
+MIT license (permission and warranty text as reproduced above for LV-Chordia).
+Source: https://github.com/facebookresearch/demucs
+Rouard, Massa and Défossez, Hybrid Transformers for Music Source Separation, ICASSP 2023.
+ONNX conversion by VannethYann, revision 81b5a756ea443481d504e0aa7d17626578e53bd1:
+https://huggingface.co/VannethYann/htdemucs-onnx
+https://huggingface.co/VannethYann/htdemucs-onnx/blob/81b5a756ea443481d504e0aa7d17626578e53bd1/LICENSE
+
+Chordleaf chord quality classifier (src/browser-audio/quality.json)
+Fitted on clean microphone accompaniments and performed chord annotations
+from GuitarSet by Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye
+and Juan P. Bello, https://doi.org/10.5281/zenodo.3371780 (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). Features were extracted,
+transposed to relative pitch classes and fitted to logistic coefficients.
+The original recordings and annotations are not included.
+
+Chordleaf hybrid note detector (src/browser-audio/notes.json)
+The twelve interval classifiers use the same credited GuitarSet data above
+(CC BY 4.0). Their coefficients were fitted on relative spectral peaks,
+sustained energy, recording statistics and local LV-Chordia estimates.
+
+Chordleaf transfer model (billboard.json and band-types.json)
+The network was trained on the McGill Billboard Project's CC0 Chordino
+features (2.0) and expert chord annotations (2.0.1). The five interval
+classifiers use its outputs and the CC BY 4.0 GuitarSet data credited above.
+No recordings, per-track features or annotations are redistributed.
+John Ashley Burgoyne, Jonathan Wild and Ichiro Fujinaga, “An Expert Ground
+Truth Set for Audio Chord Recognition and Music Analysis”, ISMIR 2011,
+pp. 633–638. https://ddmal.ca/research/The_McGill_Billboard_Project_%28Chord_Analysis_Dataset%29/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Chordleaf Wave v1 (src/browser-audio/wave.json)
+The pitch network is trained on procedurally synthesized PCM. The change
+probabilities are learned from the CC0 McGill Billboard expert annotations
+credited above. The weights and synthesis code are part of Chordleaf.
+
+Chordleaf high-resolution partials (src/browser-audio/partials.json)
+The pitch-class classifier was trained on clean GuitarSet microphone
+recordings and verified performed chord annotations (CC BY 4.0, credited
+above). Inputs are spectral peak and harmonic statistics. No user audio,
+Vocadito or AAM recordings were used to fit these weights.

@@ -1,3 +1,4 @@
+import { separate } from "./separation.js";
 import AnalysisWorker from "./analyze.worker.js?worker";
 import { beginAudioDiagnostic } from "./diagnostics.js";
 
@@ -38,7 +39,16 @@ export async function analyzeBrowserAudio(file, options) {
 
 async function analyze(
   file,
-  { signal, lyrics, language, gpu, progress, lyricsEngine, diagnostic },
+  {
+    signal,
+    lyrics,
+    language,
+    gpu,
+    progress,
+    lyricsEngine,
+    separation,
+    diagnostic,
+  },
 ) {
   signal.throwIfAborted();
   if (file.size > 30 * 1024 * 1024)
@@ -67,22 +77,42 @@ async function analyze(
   const duration = decoded.duration,
     sampleRate = decoded.sampleRate;
   decoded = null;
-  async function resample(rate) {
+  let harmony = mono,
+    voice;
+  const audio = lyrics ? await resample(mono, 16000) : null;
+  signal.throwIfAborted();
+  const started = performance.now();
+  if (separation) {
+    const report = (fraction) =>
+      progress({
+        stage: "Separando voz e instrumentos…",
+        percent: 2 + 23 * fraction,
+      });
+    report(0);
+    ({ voice, harmony } = await separate(mono, signal, report, separation));
+  }
+  async function resample(input, rate) {
     const offline = new OfflineAudioContext(
       1,
       Math.ceil(duration * rate),
       rate,
     );
-    const buffer = offline.createBuffer(1, mono.length, sampleRate);
-    buffer.copyToChannel(mono, 0);
+    const buffer = offline.createBuffer(1, input.length, sampleRate);
+    buffer.copyToChannel(input, 0);
     const source = offline.createBufferSource();
     source.buffer = buffer;
     source.connect(offline.destination);
     source.start();
     return (await offline.startRendering()).getChannelData(0);
   }
-  const audio = lyrics ? await resample(16000) : null,
-    harmony = mono;
+  const isolated =
+    lyrics && lyricsEngine !== "qwen" && voice
+      ? await resample(voice, 16000)
+      : null;
+  const separationSeconds = separation
+    ? (performance.now() - started) / 1000
+    : 0;
+  voice = null;
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new AnalysisWorker();
@@ -133,7 +163,12 @@ async function analyze(
         });
         console.warn("Local audio analysis failed:", data.diagnostic);
       }
-      if (data.status) progress(data.status);
+      if (data.status)
+        progress(
+          separation
+            ? { ...data.status, percent: 25 + (72 * data.status.percent) / 97 }
+            : data.status,
+        );
       if (data.error) finish(null, new Error(data.error));
       if (data.result) finish(data.result);
     };
@@ -141,8 +176,22 @@ async function analyze(
       watchdog();
       diagnostic.step("worker-started");
       worker.postMessage(
-        { audio, harmony, lyrics, language, gpu, lyricsEngine },
-        [harmony.buffer, ...(audio ? [audio.buffer] : [])],
+        {
+          audio,
+          isolated,
+          harmony,
+          lyrics,
+          language,
+          gpu,
+          lyricsEngine,
+          separationSeconds,
+          separation,
+        },
+        [
+          harmony.buffer,
+          ...(audio ? [audio.buffer] : []),
+          ...(isolated ? [isolated.buffer] : []),
+        ],
       );
     } catch (error) {
       finish(null, error);

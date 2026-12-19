@@ -1,67 +1,11 @@
+import { chordChoices } from "./chord-choices.js";
+import weights from "./partials.json" with { type: "json" };
 import * as ort from "onnxruntime-web/webgpu";
-import { estimateTuning } from "./tuning.js";
+import { partialFeatures, refinePartials } from "./partials.js";
+import { analyzeSpectrum } from "./tuning.js";
 
-// Same six structural output heads and transition penalty as LV-Chordia.
-// Only the CQT frontend differs; keep this engine identifiable in exports.
-export function decodeChordProbabilities(probabilities, manifest, duration) {
-  const frames = probabilities[0].length / manifest.sizes[0];
-  if (!Number.isInteger(frames) || frames < 1)
-    throw new Error("Invalid chord frames");
-  const states = manifest.dictionary,
-    count = states.length;
-  const back = new Int16Array(frames * count);
-  let scores = new Float64Array(count).fill(-Infinity);
-  let bestState = 0;
-  const observation = (frame, state) => {
-    let total = 0;
-    for (let head = 0; head < 6; head++) {
-      const category = states[state].array[head] + (head === 1 ? 1 : 0);
-      if (category < 0) continue;
-      const probability =
-        probabilities[head][frame * manifest.sizes[head] + category];
-      if (!Number.isFinite(probability) || probability < 0)
-        throw new Error("Invalid chord probabilities");
-      total += Math.log(Math.max(probability, 1e-30));
-    }
-    return total;
-  };
-  scores[0] = observation(0, 0);
-  for (let frame = 1; frame < frames; frame++) {
-    const transition = scores[bestState] - manifest.transitionPenalty;
-    const next = new Float64Array(count);
-    let nextBest = 0;
-    for (let state = 0; state < count; state++) {
-      const stay = scores[state] > transition;
-      back[frame * count + state] = stay ? state : bestState;
-      next[state] =
-        (stay ? scores[state] : transition) + observation(frame, state);
-      if (next[state] > next[nextBest]) nextBest = state;
-    }
-    scores = next;
-    bestState = nextBest;
-  }
-  const decoded = new Int16Array(frames);
-  decoded[frames - 1] = bestState;
-  for (let frame = frames - 2; frame >= 0; frame--)
-    decoded[frame] = back[(frame + 1) * count + decoded[frame + 1]];
-  const delta = manifest.hop / manifest.sampleRate,
-    result = [];
-  let first = 0;
-  for (let frame = 0; frame < frames; frame++) {
-    if (frame + 1 < frames && decoded[frame + 1] === decoded[frame]) continue;
-    const start = Math.min(duration, first * delta),
-      end = Math.min(duration, (frame + 1) * delta);
-    if (end > start)
-      result.push({
-        start,
-        end,
-        label: states[decoded[frame]].label,
-        rawLabel: states[decoded[frame]].rawLabel,
-      });
-    first = frame + 1;
-  }
-  return result;
-}
+import { decodeChordProbabilities } from "./chord-decoder.js";
+export { decodeChordProbabilities };
 
 export async function recognizeBrowserChords(
   audio,
@@ -80,7 +24,7 @@ export async function recognizeBrowserChords(
   const providers = gpu ? ["webgpu", "wasm"] : ["wasm"];
   progress("Preparando los acordes…");
   const bank = new Float32Array(await read("chords", "tuning-kernels.f32"));
-  const tuning = estimateTuning(audio);
+  const { tuning, chroma } = analyzeSpectrum(audio);
   const index = Math.max(
     0,
     Math.min(20, Math.floor((tuning + 0.5) / 0.05 + 0.5)),
@@ -140,5 +84,21 @@ export async function recognizeBrowserChords(
     progress("Analizando acordes…", 0.1 + (0.9 * (model + 1)) / 5);
   }
   features.dispose();
-  return decodeChordProbabilities(probabilities, manifest, duration);
+  const events = decodeChordProbabilities(
+    probabilities,
+    manifest,
+    duration,
+    chroma,
+  );
+  const refined = refinePartials(
+    events,
+    partialFeatures(audio, events),
+    weights,
+  );
+  return chordChoices(
+    refined,
+    events,
+    probabilities[0],
+    manifest.hop / manifest.sampleRate,
+  );
 }

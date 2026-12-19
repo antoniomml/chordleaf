@@ -1,3 +1,4 @@
+import { rememberAudioReview } from "../audio-review.js";
 import { t } from "../i18n.js";
 import { createSong as create, MAX_TEXT_LENGTH } from "../song-state.js";
 import { fitSong } from "../fit-song.js";
@@ -110,7 +111,10 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
   });
   $("#new-dialog .dialog-close").onclick = () => $("#new-dialog").close();
   $("#blank").onclick = onBlank;
-  async function acceptImport(data, { edit = false, signal } = {}) {
+  async function acceptImport(
+    data,
+    { edit = false, signal, audioReview } = {},
+  ) {
     const generation = importGeneration;
     const importSignal = signal
       ? AbortSignal.any([signal, importController.signal])
@@ -132,6 +136,7 @@ export function setupSongImport({ features, onBlank, onSongs, toast }) {
     importSignal.throwIfAborted();
     if (generation !== importGeneration || !$("#new-dialog").open) return;
     $("#new-dialog").close();
+    rememberAudioReview(s, audioReview);
     onSongs([s], s.id, { edit, imported: true });
     const fit =
       layout(s).pages.length === 1
