@@ -240,7 +240,7 @@ try {
     await expect(
       desktop.locator('#audio-browser-model-dialog [data-kind="recommended"]'),
     ).toHaveCount(0);
-    await expect(desktop.locator("#browser-model-whisper")).toBeChecked();
+    await expect(desktop.locator("#browser-model-whisper-small")).toBeChecked();
     await expect(desktop.locator("#browser-model-hardware")).toHaveCount(0);
     // A saved user choice is retained on reopen.
     await desktop.evaluate(() =>

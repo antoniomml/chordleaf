@@ -400,3 +400,15 @@ The pitch-class classifier was trained on clean GuitarSet microphone
 recordings and verified performed chord annotations (CC BY 4.0, credited
 above). Inputs are spectral peak and harmonic statistics. No user audio,
 Vocadito or AAM recordings were used to fit these weights.
+
+Chordleaf second listen (src/browser-audio/second-listen.json)
+A logistic classifier fitted to chord candidates, model votes and acoustic
+statistics from the GuitarSet development recordings (credited above)
+and the following CC BY 4.0 sources. Training includes mixtures made
+locally from AAM accompaniments and Vocadito vocals.
+Fabian Ostermann and Igor Vatolkin, AAM: Artificial Audio Multitracks
+Dataset, https://doi.org/10.5281/zenodo.5794629
+Rachel Bittner, Katherine Pasalo, Juan José Bosch, Gabriel Meseguer Brocal
+and David Rubinstein, Vocadito, https://doi.org/10.5281/zenodo.5578807
+https://creativecommons.org/licenses/by/4.0/
+No recordings, lyrics or track-level annotations are included.

@@ -1,3 +1,5 @@
+import { secondListen } from "./second-listen.js";
+import { recoverChordGaps } from "./wave.js";
 import { chordChoices } from "./chord-choices.js";
 import weights from "./partials.json" with { type: "json" };
 import * as ort from "onnxruntime-web/webgpu";
@@ -95,10 +97,15 @@ export async function recognizeBrowserChords(
     partialFeatures(audio, events),
     weights,
   );
-  return chordChoices(
+  const annotated = chordChoices(
     refined,
     events,
     probabilities[0],
+    manifest.hop / manifest.sampleRate,
+  );
+  return recoverChordGaps(
+    secondListen(audio, annotated, chroma, manifest.hop / manifest.sampleRate),
+    chroma,
     manifest.hop / manifest.sampleRate,
   );
 }

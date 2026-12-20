@@ -81,6 +81,7 @@ def main():
     if args.stems:
         suffix = "-trial-" + args.stems
     results = Path("artifacts/browser-audio") / f"{model}-chromium-cpu-auto{suffix}-results.json"
+    results = Path(os.environ.get("CHORDLEAF_RESULT_PATH", results))
     totals = defaultdict(lambda: dict(clips=0, languages=0, errors=0, words=0, seconds=0))
     for item, result in zip(rows, json.loads(results.read_text()), strict=True):
         reference = words(item["reference"])

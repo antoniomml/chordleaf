@@ -120,6 +120,8 @@ try {
   await page
     .locator("#audio-browser-model-dialog")
     .waitFor({ state: "visible" });
+  if (await page.locator("#browser-simple").isVisible())
+    await page.locator("#browser-mode").click();
   await page.locator("#browser-model-" + model).check();
   assert.equal(await page.locator("#browser-model-qwen").isDisabled(), true);
   if (demucs) await page.locator("#browser-separator").selectOption("demucs");
@@ -270,10 +272,11 @@ try {
   assert.deepEqual(uploads, []);
   assert.deepEqual(errors, []);
   await writeFile(
-    new URL(
-      `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}${demucs ? "-demucs" : trial ? "-trial-" + trial : separate ? "-separated" : ""}-results.json`,
-      import.meta.url,
-    ),
+    process.env.CHORDLEAF_RESULT_PATH ||
+      new URL(
+        `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}${demucs ? "-demucs" : trial ? "-trial-" + trial : separate ? "-separated" : ""}-results.json`,
+        import.meta.url,
+      ),
     JSON.stringify(results, null, 2),
   );
   console.log(

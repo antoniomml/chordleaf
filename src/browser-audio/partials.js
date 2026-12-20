@@ -72,7 +72,7 @@ export function partialFeatures(audio, events) {
 }
 
 const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-function score(row, [hidden, out]) {
+export function score(row, [hidden, out]) {
   let logit = out.b[0];
   for (let i = 0; i < hidden.w.length; i++) {
     const w = hidden.w[i];

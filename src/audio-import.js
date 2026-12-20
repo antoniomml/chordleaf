@@ -89,6 +89,10 @@ export function analysisToText(
     ) {
       prior.end = chord.end;
       prior.review ||= chord.review;
+      if (chord.secondListen && !prior.secondListen) {
+        prior.alternatives = chord.alternatives;
+        prior.secondListen = true;
+      }
       if (timeline && prior.original !== original.label && !prior.variation)
         prior.variation = original.label;
     } else chords.push({ ...chord, original: original.label });

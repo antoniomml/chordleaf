@@ -6,6 +6,7 @@ import {
   waveTrack,
   waveEvents,
   refineWave,
+  recoverChordGaps,
 } from "../src/browser-audio/wave.js";
 
 const hop = 512 / 22050;
@@ -82,4 +83,41 @@ test("only weak colour tones are removed in a predominantly triadic song", () =>
   }
   for (let i = 0; i < 20; i++) track.pitches[12 * i + 10] = 0.9;
   assert.equal(check(chord), chord);
+});
+test("only recover recurring triads inside long gaps and flag every suggestion", () => {
+  const events = [
+    { start: 0, end: 2, label: "G" },
+    { start: 2, end: 20, label: "N" },
+    { start: 20, end: 22, label: "D" },
+  ];
+  const pcm = new Float32Array(22050 * 22);
+  assert.deepEqual(
+    recoverChordGaps(events, analyzeSpectrum(pcm).chroma, hop),
+    events,
+  );
+  for (let i = 4 * 22050; i < 16 * 22050; i++) {
+    const root = Math.floor(i / 44100) % 2 ? 50 : 48;
+    for (const pitch of [root, root + 4, root + 7])
+      pcm[i] +=
+        Math.sin((2 * Math.PI * 440 * 2 ** ((pitch - 69) / 12) * i) / 22050) /
+        3;
+  }
+  const chroma = analyzeSpectrum(pcm).chroma;
+  const result = recoverChordGaps(events, chroma, hop);
+  assert.equal(result[0], events[0]);
+  assert.equal(result.at(-1), events[2]);
+  for (let i = 1; i < result.length; i++)
+    assert.equal(result[i].start, result[i - 1].end);
+  for (const [t, label] of [
+    [3, "N"],
+    [5, "C"],
+    [7, "D"],
+    [9, "C"],
+    [17, "N"],
+  ]) {
+    const e = result.find((e) => e.end > t);
+    assert.equal(e.label, label);
+    if (label !== "N") assert.ok(e.review && e.recovered);
+  }
+  assert.deepEqual(recoverChordGaps([events[1]], chroma, hop), [events[1]]);
 });

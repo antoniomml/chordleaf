@@ -5221,3 +5221,54 @@ html[data-keyboard-open]
     }
   }
 }
+
+@media screen {
+  #audio-browser-model-dialog.simple[open] {
+    overflow-y: auto;
+  }
+  #audio-browser-model-dialog.simple
+    :is(
+      .browser-chord-models,
+      .browser-voice-heading,
+      .browser-voice-scroll,
+      #browser-runtime-size,
+      #browser-model-note
+    ),
+  #audio-browser-model-dialog:not(.simple) #browser-simple {
+    display: none;
+  }
+  #browser-simple {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  #browser-simple strong {
+    color: #cde99e;
+    font-size: 16px;
+  }
+  #browser-simple p {
+    margin: 0;
+    line-height: 1.45;
+  }
+  #browser-simple small,
+  .browser-voice-scroll > small {
+    color: #bcc8b9;
+    line-height: 1.4;
+  }
+  #browser-total {
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  #browser-mode {
+    align-self: flex-start;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .simple .browser-model-footer .primary {
+    width: 100%;
+  }
+}

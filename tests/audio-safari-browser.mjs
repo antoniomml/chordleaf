@@ -102,6 +102,8 @@ for (const engine of [chromium, webkit]) {
     await page.locator("#empty-new").click();
     await page.locator("#audio").click();
     await expect(page.locator("#audio-browser-model-dialog")).toBeVisible();
+    await expect(page.locator("#browser-simple")).toBeVisible();
+    await page.locator("#browser-mode").click();
     await expect(page.locator("#browser-model-qwen")).toBeDisabled();
     await expect(page.locator("#browser-model-whisper-turbo")).toBeDisabled();
     await expect(page.locator("#browser-separator")).toBeHidden();
@@ -136,6 +138,8 @@ for (const engine of [chromium, webkit]) {
       await page.locator("#browser-model-whisper").check();
     }
     await page.setViewportSize(devices["iPhone 14 Pro"].viewport);
+    if (await page.locator("#browser-simple").isVisible())
+      await page.locator("#browser-mode").click();
     await page.locator("#browser-model-chords").check();
     await page.locator("#browser-model-next").click();
     await expect(page.locator("#audio-browser-model-dialog")).not.toBeVisible({
@@ -375,6 +379,8 @@ for (const engine of [chromium, webkit]) {
     await expect(page.locator("#audio-diagnostic-privacy")).toHaveText(
       "The report contains technical information only. It does not include audio, filenames or lyrics.",
     );
+    if (await page.locator("#browser-simple").isVisible())
+      await page.locator("#browser-mode").click();
     await page.locator("#browser-model-chords").check();
     await page.locator("#browser-model-next").click();
     await expect(page.locator("#browser-model-status")).toContainText(
