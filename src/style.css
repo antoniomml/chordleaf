@@ -5066,7 +5066,7 @@ html[data-keyboard-open]
   .review-player,
   .review-tools,
   .review-footer,
-  #review-options {
+  :is(#review-options, #review-variants) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -5159,13 +5159,14 @@ html[data-keyboard-open]
   #review-form > :not(#review-input, label[for="review-input"]) {
     grid-column: 1/-1;
   }
-  #review-options {
+  :is(#review-options, #review-variants) {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 6px;
   }
-  #review-options button {
-    flex: 1;
+  :is(#review-options, #review-variants) button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
     background: #323d2f;
     border: 1px solid #4e6142;
     color: #deefce;
@@ -5173,9 +5174,16 @@ html[data-keyboard-open]
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  #review-options button:hover,
+  :is(#review-options, #review-variants) button:hover,
   #review-play:hover {
     background: #465b39;
+  }
+  #review-more summary {
+    cursor: pointer;
+    padding: 12px 0;
+    min-height: 44px;
+    color: var(--green);
+    font-weight: 600;
   }
   #review-error:empty,
   #review-message:empty {
@@ -5219,5 +5227,84 @@ html[data-keyboard-open]
     #review-time {
       font-size: 11px;
     }
+  }
+}
+
+@media screen {
+  #audio-browser-model-dialog.simple[open] {
+    overflow-y: auto;
+  }
+  #audio-browser-model-dialog.simple
+    :is(
+      .browser-chord-models,
+      .browser-voice-heading,
+      .browser-voice-scroll,
+      #browser-runtime-size,
+      #browser-model-note
+    ),
+  #audio-browser-model-dialog:not(.simple) #browser-simple {
+    display: none;
+  }
+  #browser-simple {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  #browser-output {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  #browser-output legend {
+    font-size: 16px;
+    font-weight: 700;
+    color: #cde99e;
+  }
+  #browser-output label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  #browser-output input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--green);
+  }
+  #browser-simple strong {
+    color: #cde99e;
+    font-size: 16px;
+  }
+  #browser-simple p {
+    margin: 0;
+    line-height: 1.45;
+  }
+  #browser-simple small,
+  .browser-voice-scroll > small {
+    color: #bcc8b9;
+    line-height: 1.4;
+  }
+  #browser-total {
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  #browser-mode {
+    align-self: flex-start;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .simple .browser-model-footer .primary {
+    width: 100%;
   }
 }

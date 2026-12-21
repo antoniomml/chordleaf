@@ -141,6 +141,24 @@ function spell(root, interval, diatonicDegree) {
     letter + (alteration > 0 ? "#".repeat(alteration) : "b".repeat(-alteration))
   );
 }
+// Manual choices only. Use the same diatonic spelling as the chord finder.
+export function chordInversions(label) {
+  const symbol = normalizeChord(label).split("/")[0];
+  const match = /^([A-G][#b]?)(.*)$/.exec(symbol);
+  if (!match) return [];
+  const [, root, suffix] = match;
+  const formula = formulas.find((f) => f.suffix === suffix);
+  if (!formula) return [];
+  return formula.intervals.slice(1, 4).map((interval, i) => {
+    const spelled = spell(root, interval, formula.degrees[i + 1]);
+    const bass =
+      spelled.length <= 2
+        ? spelled
+        : noteName(pc(root) + interval, root.includes("b"));
+    return symbol + "/" + bass;
+  });
+}
+
 export function guitarNotes(frets, capo = 0, flats = false) {
   if (
     !Array.isArray(frets) ||

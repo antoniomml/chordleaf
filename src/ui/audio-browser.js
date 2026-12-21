@@ -36,6 +36,18 @@ export function setupBrowserModels(refresh, busyChanged) {
   dialog.setAttribute("aria-labelledby", "browser-model-heading");
   dialog.innerHTML = t`<button type="button" id="browser-model-close" class="dialog-close" aria-label="Cerrar">×</button>
     <h2 id="browser-model-heading">Modelos de audio</h2>
+    <section id="browser-simple">
+      <fieldset id="browser-output">
+        <legend>¿Qué quieres obtener?</legend>
+        <label><input id="browser-with-lyrics" name="browser-output" type="radio" checked />Letra y acordes</label>
+        <label><input id="browser-only-chords" name="browser-output" type="radio" />Solo acordes</label>
+      </fieldset>
+      <p>Analizamos la grabación original en tu dispositivo. Tu audio se queda aquí.</p>
+      <p id="browser-summary"></p>
+      <strong id="browser-total" aria-live="polite"></strong>
+      <small>Los archivos se guardan en este navegador para próximas canciones.</small>
+    </section>
+    <button type="button" id="browser-mode">Ajustes avanzados</button>
     <fieldset class="browser-model-choices browser-chord-models"><legend>Acordes <span class="audio-section-badge">Obligatorio</span></legend>
       <div class="browser-model-card is-selected browser-chord-required">
         <label for="browser-required-chords"><input type="radio" name="browser-chord-model" value="lv-chordia" id="browser-required-chords" checked disabled aria-describedby="browser-chords-state" />
@@ -44,7 +56,7 @@ export function setupBrowserModels(refresh, busyChanged) {
       </div>
     </fieldset>
     <div class="browser-voice-heading" id="browser-voice-heading">Letra <span class="audio-section-badge">Opcional</span></div>
-    <div class="browser-voice-scroll"><div class="browser-voice-options" role="radiogroup" aria-labelledby="browser-voice-heading">
+    <div class="browser-voice-scroll"><small>Base es rápido. Prueba Small si faltan palabras. Cambiar de modelo de letra no mejora los acordes.</small><div class="browser-voice-options" role="radiogroup" aria-labelledby="browser-voice-heading">
       ${["whisper", "whisper-small", "qwen", "whisper-turbo"]
         .map((id) => [id, whisperModels[id]])
         .map(([id, model]) =>
@@ -72,8 +84,8 @@ export function setupBrowserModels(refresh, busyChanged) {
        <label class="audio-option"><input id="browser-separation" type="checkbox" disabled /> Separar voz e instrumentos</label>
        <label id="browser-separator-choice">Motor de separación
        <select id="browser-separator"><option value="separation">Spleeter</option><option value="demucs">HTDemucs · Beta</option></select></label>
-       <small>Usa los instrumentos para los acordes. Whisper puede reintentar tramos de letra con la voz aislada.</small>
-       <small id="browser-demucs-warning" hidden>HTDemucs necesita más memoria y puede tardar más que la canción.</small>
+       <small>Prueba la separación si la voz tapa los acordes. Spleeter es más rápido. Con instrumentos solos, déjala desactivada.</small>
+       <small id="browser-demucs-warning" hidden>HTDemucs puede recuperar más acordes, pero el análisis puede durar más que la canción.</small>
        <div class="browser-model-storage"><span id="browser-separation-state"></span><button type="button" id="browser-separation-download" class="primary browser-model-download">Descargar</button><button type="button" id="browser-separation-remove" class="audio-text-button" hidden>Borrar</button></div>
     </div></div>
     <progress id="browser-model-progress" max="1" hidden></progress><p id="browser-model-status" role="status" aria-live="polite" hidden></p>
@@ -96,8 +108,56 @@ export function setupBrowserModels(refresh, busyChanged) {
   });
   const installed = (bundle) =>
     bundle === "chords" ? ready.neural : ready.modelDownloads?.[bundle];
+  // Keep the initial download and CPU cost low on every device.
+  const balanced = () => "whisper";
+  let advanced = false;
+  function setMode(value) {
+    advanced = value;
+    if (!advanced) {
+      selected = balanced();
+      $("browser-separation").checked = false;
+    }
+    dialog.classList.toggle("simple", !advanced);
+    $("browser-model-heading").textContent = t(
+      advanced ? "Modelos de audio" : "Preparar el audio",
+    );
+    $("browser-mode").textContent = t(
+      advanced ? "Volver al modo equilibrado" : "Ajustes avanzados",
+    );
+    render();
+  }
+  $("browser-only-chords").onchange = $("browser-with-lyrics").onchange =
+    () => {
+      selected = $("browser-only-chords").checked ? "chords" : balanced();
+      render();
+    };
+  $("browser-mode").onclick = () => setMode(!advanced);
   function render() {
     const busy = Boolean(controller) || analyzing || checking;
+    $("browser-mode").disabled = busy;
+    const chordsOnly = selected === "chords";
+    $("browser-only-chords").checked = chordsOnly;
+    $("browser-with-lyrics").checked = !chordsOnly;
+    $("browser-only-chords").disabled = $("browser-with-lyrics").disabled =
+      busy;
+    const simpleBundle = chordsOnly ? "chords" : balanced();
+    const bytes =
+      ready.missingBytes?.[simpleBundle] ??
+      bundleBytes(simpleBundle) + bundleRuntimeBytes(simpleBundle);
+    $("browser-summary").textContent = chordsOnly
+      ? t(
+          "Se omite la transcripción de la letra. El detector de acordes es el mismo.",
+        )
+      : t(
+          "También se transcribirá la letra. Podrás corregirla junto con los acordes.",
+        );
+    $("browser-total").textContent = bytes
+      ? t(
+          ready.hasChordFiles
+            ? "Pendiente de descargar · "
+            : "Descarga inicial · ",
+        ) + sizeLabel(bytes)
+      : t("✓ Ya en tu dispositivo");
     for (const bundle of modelChoices) {
       const radio = $("browser-model-" + bundle);
       const supported = supportsBrowserModel(bundle, hardware);
@@ -202,11 +262,11 @@ export function setupBrowserModels(refresh, busyChanged) {
     selected =
       modelChoices.includes(saved) && supportsBrowserModel(saved, hardware)
         ? saved
-        : "whisper";
+        : balanced();
     render();
     return true;
   }
-  async function show() {
+  async function show(settingsOnly = false) {
     if (dialog.open || controller || checking) return;
     const current = generation;
     if (!(await check(current))) return;
@@ -221,8 +281,13 @@ export function setupBrowserModels(refresh, busyChanged) {
       return;
     $("browser-model-status").hidden = true;
     if (!dialog.open) {
+      setMode(
+        settingsOnly ||
+          selected !== balanced() ||
+          $("browser-separation").checked,
+      );
       dialog.showModal();
-      $("browser-model-" + selected).focus();
+      $(advanced ? "browser-model-" + selected : "browser-model-next").focus();
     }
   }
   for (const bundle of modelChoices)
@@ -342,8 +407,9 @@ export function setupBrowserModels(refresh, busyChanged) {
         render();
       }
     };
-  settings.onclick = show;
+  settings.onclick = () => show(true);
   return {
+    balanced,
     async open() {
       const current = generation;
       if (!(await check(current))) return;

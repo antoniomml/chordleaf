@@ -220,6 +220,17 @@ try {
   await expect(page.locator("#review-label")).toHaveText("C");
   assert.ok(await page.evaluate(() => window.reviewAudio.paused));
   await page.locator("#review-pending").click();
+  await page.locator("#review-more summary").click();
+  await page
+    .locator("#review-variants")
+    .getByRole("button", { name: "G7/F", exact: true })
+    .click();
+  await expect(page.locator("#review-input")).toHaveValue("G7/F");
+  await expect(source).toHaveValue("[Cmaj7] [G7/B] [C] [G7/B]");
+  await page.locator("#review-apply").click();
+  await expect(source).toHaveValue("[Cmaj7] [G7/F] [C] [G7/B]");
+  await page.locator("#review-undo").click();
+  await expect(source).toHaveValue("[Cmaj7] [G7/B] [C] [G7/B]");
   await page.locator("#review-input").fill("invalid");
   await page.locator("#review-apply").click();
   await expect(page.locator("#review-error")).toBeVisible();
@@ -305,6 +316,15 @@ try {
   await expect(page.locator("#pages .audio-uncertain")).toHaveCount(1);
   await page.locator("#audio-review-open").click();
   await expect(page.locator("#review-label")).toHaveText("G");
+  await page.locator("#review-more summary").click();
+  await page
+    .locator("#review-variants")
+    .getByRole("button", { name: "Gsus2", exact: true })
+    .click();
+  await page.locator("#review-apply").click();
+  await expect(source).toHaveValue("[Intro] [C]\nHola [Gsus2]mundo");
+  await page.locator("#review-undo").click();
+  await expect(source).toHaveValue("[Intro] [C]\nHola [G]mundo");
   await page
     .locator("#review-options")
     .getByRole("button", { name: "G7/B", exact: true })

@@ -1,6 +1,11 @@
 # chordleaf changelog
 
-## Unreleased
+## 1.8.0
+
+- Choose chords only or lyrics and chords before downloading audio models. Keep advanced options available and show the remaining download size.
+- Recheck uncertain chords locally and mark proposed chords in long gaps for review. Reuse the same Wave analysis throughout an import.
+- Try inversions and suspended chords from the review dialog, apply a correction to one occurrence or all matching occurrences, and undo it.
+- Reduce decoder history memory and streamline spectral analysis. The experimental piano and guitar networks remain outside the app.
 
 - Select a chord on the sheet and tap a magnified letter to move it. Step through chords, adjust with arrow keys and undo on desktop or mobile.
 - Estimate spacing and tab stops for formatted Word chord rows. Keep literal columns in monospaced documents and plain text.

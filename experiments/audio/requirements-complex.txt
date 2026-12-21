@@ -1,0 +1,7 @@
+# Python 3.13, portable CPU replay and training
+numpy==2.3.3
+scipy==1.16.2
+scikit-learn==1.9.1
+mir_eval==0.8.2
+torch==2.14.0
+threadpoolctl==3.7.0

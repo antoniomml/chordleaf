@@ -244,12 +244,12 @@ try {
     await expect(desktop.locator("#browser-model-hardware")).toHaveCount(0);
     // A saved user choice is retained on reopen.
     await desktop.evaluate(() =>
-      localStorage.setItem("chordleaf-browser-audio-mode", "whisper"),
+      localStorage.setItem("chordleaf-browser-audio-mode", "whisper-small"),
     );
     await desktop.locator("#browser-model-close").click();
     await expect(desktop.locator("#new-description")).toContainText("draft");
     await desktop.locator("#audio-model-settings").click();
-    await expect(desktop.locator("#browser-model-whisper")).toBeChecked();
+    await expect(desktop.locator("#browser-model-whisper-small")).toBeChecked();
     await desktop.close();
   }
   console.log(

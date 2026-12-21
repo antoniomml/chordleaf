@@ -1,5 +1,32 @@
 // Spanish source copy -> English UI copy. Song content is never translated.
 export default {
+  "Chordleaf Wave ha propuesto acordes en tramos sin detección. Escúchalos antes de exportar.":
+    "Chordleaf Wave suggested chords in gaps. Listen to them before exporting.",
+  "Preparar el audio": "Set up audio",
+  "Analizamos la grabación original en tu dispositivo. Tu audio se queda aquí.":
+    "We analyze the original recording on your device. Your audio stays here.",
+  "¿Qué quieres obtener?": "What would you like?",
+  "Solo acordes": "Chords only",
+  "Se omite la transcripción de la letra. El detector de acordes es el mismo.":
+    "Skip lyrics transcription and use the same chord detector.",
+  "También se transcribirá la letra. Podrás corregirla junto con los acordes.":
+    "Lyrics will also be transcribed. You can edit both the lyrics and the chords.",
+  "Inversiones y suspendidos": "Inversions and suspended chords",
+  "Cambios manuales": "Manual changes",
+  "Ajustes avanzados": "Advanced settings",
+  "Volver al modo equilibrado": "Use balanced mode",
+  "Descarga inicial · ": "Initial download \u00b7 ",
+  "Pendiente de descargar · ": "Download remaining \u00b7 ",
+  "Modo equilibrado": "Balanced mode",
+  "Base es rápido. Prueba Small si faltan palabras. Cambiar de modelo de letra no mejora los acordes.":
+    "Base is fast. Try Small for missing words. Changing the lyrics model does not improve chords.",
+  "Prueba la separación si la voz tapa los acordes. Spleeter es más rápido. Con instrumentos solos, déjala desactivada.":
+    "Try separation if vocals mask chords. Spleeter is faster. Leave it off for instrumentals.",
+  "HTDemucs puede recuperar más acordes, pero el análisis puede durar más que la canción.":
+    "HTDemucs can recover more chords, but analysis can take longer than the song.",
+  "Los archivos se guardan en este navegador para próximas canciones.":
+    "Files are stored in this browser for future songs.",
+
   "Escuchar y revisar": "Listen and review",
   Escuchar: "Listen",
   Detener: "Stop",

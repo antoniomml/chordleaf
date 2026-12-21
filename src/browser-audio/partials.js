@@ -25,8 +25,18 @@ export function partialFeatures(audio, events) {
       t < Math.min(end * rate, audio.length) - pad;
       t += hop
     ) {
-      for (let i = 0; i < size; i++)
-        frame[i] = (audio[t + i - size / 2] || 0) * hann[i];
+      // Keep short boundary windows out of the in-bounds loop.
+      const base = t - size / 2;
+      if (base >= 0 && base + size <= audio.length) {
+        for (let i = 0; i < size; i++)
+          frame[i] = (audio[base + i] || 0) * hann[i];
+      } else {
+        frame.fill(0);
+        const first = Math.max(0, -base);
+        const last = Math.min(size, audio.length - base);
+        for (let i = first; i < last; i++)
+          frame[i] = (audio[base + i] || 0) * hann[i];
+      }
       fft.realTransform(spec, frame);
       let max = 0;
       for (let i = 0; i < mag.length; i++) {
@@ -72,7 +82,7 @@ export function partialFeatures(audio, events) {
 }
 
 const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-function score(row, [hidden, out]) {
+export function score(row, [hidden, out]) {
   let logit = out.b[0];
   for (let i = 0; i < hidden.w.length; i++) {
     const w = hidden.w[i];

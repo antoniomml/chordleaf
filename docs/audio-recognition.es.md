@@ -2,12 +2,28 @@
 
 Revisión de la beta del 19 de diciembre de 2026. La referencia anterior es `5c74cf2`. El objetivo es abrir una canción editable para corregirla y exportar el PDF. Conviene mantener la etiqueta beta.
 
+[Segunda escucha local, banco de canciones y resultados reproducibles](audio-second-listen.es.md)
+
+[Entrenamiento temporal con canciones de bandas y solistas](audio-progressions.es.md)
+
+[Banco de pasajes anotados y fusión de detectores](audio-fusion.es.md)
+
+[Comparación de las versiones 1.7 y 1.8](audio-release.es.md)
+
+## Primera importación en la web
+
+En **Nueva canción → Importar audio**, elige **Solo acordes** o **Letra y acordes** y pulsa **Descargar y continuar**. Se indica cuánto falta por guardar en este navegador. El modo equilibrado usa Whisper Base para la letra en móvil y ordenador. Puedes elegir Small desde los ajustes avanzados. Los dos modos de importación utilizan el mismo detector de acordes. Si sabes en qué idioma está cantada la canción, selecciónalo antes de analizar.
+
+La separación se reserva para los casos en que la voz tapa el acompañamiento. En **Ajustes avanzados** puedes probar Spleeter o, en ordenador, HTDemucs. Este último dio mejor resultado en el ensayo de guitarras con voz, pero puede tardar más que la propia grabación. Si ya preparaste el navegador, abre **Modelos y ajustes → Volver al modo equilibrado** para restaurar la selección.
+
+Cuando el detector principal deja un hueco interior de al menos doce segundos, Chordleaf Wave busca tríadas con evidencia de sus tres notas y cambios que se repiten en un entorno de diez segundos a cada lado. Las propuestas aparecen subrayadas para revisión. El sistema conserva los acordes existentes y deja sin completar las partes con evidencia insuficiente, incluidas las introducciones y los finales sin acordes detectados.
+
 ## Corregir acordes después de importar
 
 En el editor, abre **Revisar acordes** o pulsa un acorde en la vista previa con la edición de la hoja desactivada. La revisión empieza por la primera duda si hay alguna. Las flechas recorren todos los acordes, incluidos los que el detector considera seguros.
 
 1. Pulsa **Escuchar** para oír el tramo de la grabación original. Activa **En bucle** para repetirlo mientras pruebas el acorde en la guitarra.
-2. Pulsa una alternativa o escribe el acorde. Las propuestas combinan opciones del análisis web y variantes musicales habituales. En guitarra simplificada también puedes recuperar el acorde original. Si se agruparon varios acordes seguidos, el cambio afecta al tramo agrupado.
+2. Pulsa una alternativa o escribe el acorde. En **Inversiones y suspendidos** puedes elegir otro bajo del acorde o probar sus2 y sus4. Son atajos manuales que no indican qué nota sonó. Las propuestas combinan opciones del análisis web y variantes musicales habituales. En guitarra simplificada también puedes recuperar el acorde original. Si se agruparon varios acordes seguidos, el cambio afecta al tramo agrupado.
 3. Pulsa **Confirmar** si ya sonaba bien o **Aplicar** para cambiarlo. Por defecto solo cambia esa aparición. La casilla de repeticiones indica cuántas apariciones vinculadas coinciden exactamente. Por ejemplo, sustituir G deja intactos G7 y G/B. **Deshacer** revierte el cambio completo.
 4. Si el acorde es correcto pero cae en otra sílaba, pulsa **Ajustar posición** para moverlo en la hoja. Esto conserva el tiempo de escucha.
 
@@ -194,7 +210,7 @@ El ajuste final usa 1.888 eventos de las 177 guitarras limpias. Los ensayos empl
 ## Qué elegir
 
 - Para priorizar la letra en un ordenador, probar **Whisper Small (Intermedio)**. Ha cometido menos errores que Base en los fragmentos estudiados, pero necesita más memoria y tiempo.
-- **Whisper Base (Ligero)** sigue siendo la opción inicial. Si se sabe el idioma, elegirlo evita una decisión difícil y ahorra trabajo. Al elegir Automático, el editor indica el idioma estimado y avisa si hay dudas.
+- **Whisper Base (Ligero)** es la opción inicial en móvil. Si se sabe el idioma, elegirlo evita una decisión difícil y ahorra trabajo. Al elegir Automático, el editor indica el idioma estimado y avisa si hay dudas.
 - Revisar especialmente las repeticiones, los cambios de idioma, las terceras y las inversiones. Cuando el texto suena bien todavía puede quedar mal colocado respecto al acorde.
 
 ## Detector híbrido y Guitarra fácil

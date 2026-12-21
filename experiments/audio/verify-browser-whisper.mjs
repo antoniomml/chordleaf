@@ -120,6 +120,8 @@ try {
   await page
     .locator("#audio-browser-model-dialog")
     .waitFor({ state: "visible" });
+  if (await page.locator("#browser-simple").isVisible())
+    await page.locator("#browser-mode").click();
   await page.locator("#browser-model-" + model).check();
   assert.equal(await page.locator("#browser-model-qwen").isDisabled(), true);
   if (demucs) await page.locator("#browser-separator").selectOption("demucs");
@@ -188,6 +190,7 @@ try {
       true,
       "Selected audio dialog fits a 720px laptop viewport",
     );
+    const start = performance.now();
     await page.locator("#audio-analyze").click();
     await page.locator("#audio-progress-view").waitFor({ state: "visible" });
     assert.equal(
@@ -218,6 +221,8 @@ try {
       console.log("Progress:", await page.evaluate(() => window.voiceProgress));
       throw error;
     }
+    const elapsed = (performance.now() - start) / 1000;
+    console.log("File to editor (s), excluding setup:", elapsed.toFixed(3));
     const result = await page.evaluate(() => window.voiceResults.at(-1));
     if (
       !process.env.CHORDLEAF_VOICE_LANGUAGE ||
@@ -270,10 +275,11 @@ try {
   assert.deepEqual(uploads, []);
   assert.deepEqual(errors, []);
   await writeFile(
-    new URL(
-      `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}${demucs ? "-demucs" : trial ? "-trial-" + trial : separate ? "-separated" : ""}-results.json`,
-      import.meta.url,
-    ),
+    process.env.CHORDLEAF_RESULT_PATH ||
+      new URL(
+        `../../artifacts/browser-audio/${model}-${browserName}-cpu-${process.env.CHORDLEAF_VOICE_LANGUAGE || "auto"}${demucs ? "-demucs" : trial ? "-trial-" + trial : separate ? "-separated" : ""}-results.json`,
+        import.meta.url,
+      ),
     JSON.stringify(results, null, 2),
   );
   console.log(

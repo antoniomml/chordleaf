@@ -150,6 +150,13 @@ export function setupAudioImport({ accept, reportError }) {
       $("audio-model-name").textContent +=
         separator === "demucs" ? " · HTDemucs" : " · Spleeter";
     $("audio-model-name").title = $("audio-model-name").textContent;
+    if (
+      !window.chordleafDesktop &&
+      lyricModel === desktopModels.balanced() &&
+      $("audio-lyrics").checked &&
+      !$("browser-separation")?.checked
+    )
+      $("audio-model-name").textContent = t("Modo equilibrado");
   }
   $("audio-lyrics").onchange = updateAvailability;
   const lyricsUnavailable = () =>
@@ -416,6 +423,10 @@ export function setupAudioImport({ accept, reportError }) {
           title: file.name.replace(/\.[^.]+$/, ""),
           text,
           notice: [
+            data.chords.some((e) => e.recovered) &&
+              t(
+                "Chordleaf Wave ha propuesto acordes en tramos sin detección. Escúchalos antes de exportar.",
+              ),
             reviewMarks.length > 0 &&
               t("Los acordes dudosos aparecen subrayados en la hoja."),
             Object.hasOwn(languages, data.detectedLanguage) &&

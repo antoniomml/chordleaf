@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:">
+<title>Chordleaf · Revisión a ciegas</title>
+<style>
+*{box-sizing:border-box} body{margin:0 auto;padding:24px 16px;max-width:640px;font:17px/1.5 system-ui;background:#f8faf5;color:#182f2c}
+h1{font-size:1.55rem;margin:10px 0} header{display:flex;justify-content:space-between;color:#18624b;font-weight:600}
+audio,progress{width:100%;accent-color:#14664e}audio{margin:14px 0}
+button{color:inherit;min-height:44px;background:white;border:1px solid #aac2b8;border-radius:10px;padding:8px;font:inherit;cursor:pointer}
+button[aria-pressed=true],#save{background:#14664e;color:white}
+button:disabled{opacity:.5;cursor:default}
+section,nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:12px 0}nav{grid-template-columns:1fr 1fr}
+#credit{white-space:pre-line;font-size:.82rem;overflow-wrap:anywhere}#save,#unsure{width:100%}small{display:block;color:#385551}
+</style>
+<header><span>Chordleaf · Escucha a ciegas</span><span id="count"></span></header>
+<progress id="done"></progress>
+<h1 id="song"></h1>
+<small id="range"></small>
+<audio controls loop id="player"></audio>
+<small>Elige la tríada que oyes. Si hay un cambio, falta la tercera o tienes dudas, marca «Sin determinar».</small>
+<section id="labels" aria-label="Acordes"></section>
+<button id="unsure">Sin determinar</button>
+<nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav>
+<button id="save">Guardar revisión TSV</button>
+<small id="status" role="status"></small>
+<p id="credit"></p>
+<script>
+const samples=/*PASSAGES*/[];
+const el=id=>document.getElementById(id);
+let index=0;
+const key="chordleaf-review-v1";
+const answers=Object.create(null);
+const id=r=>[r.sha256,r.start,r.end].join("/");
+try {Object.assign(answers,JSON.parse(localStorage.getItem(key)))}catch{}
+const buttons=[];
+function mark(){
+ for(const button of buttons)button.setAttribute("aria-pressed",String(answers[id(samples[index])]===button.value));
+ const total=samples.filter(r=>answers[id(r)]).length;
+ el("done").max=samples.length;
+ el("done").value=total;
+ el("count").textContent=total+" / "+samples.length;
+}
+function bind(button,value){
+ buttons.push(button);
+ button.value=value;
+ button.onclick=()=>{
+ const k=id(samples[index]);
+ if(answers[k]===value)delete answers[k];else answers[k]=value;
+ try{localStorage.setItem(key,JSON.stringify(answers))}catch{el("status").textContent="Guarda el TSV antes de cerrar esta página."}
+ mark();
+ };
+}
+for(const mode of ["","m"])for(const root of ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"]){
+ const button=document.createElement("button");
+ button.textContent=root+mode;
+ el("labels").append(button);
+ bind(button,root+mode);
+}
+bind(el("unsure"),"X");
+function render(){
+ const r=samples[index];
+ el("song").textContent=(index+1)+". "+r.artist;
+ el("range").textContent=r.start+" – "+r.end+" s";
+ el("credit").textContent=r.credit;
+ el("player").src="data:audio/wav;base64,"+r.audio;
+ el("prev").disabled=index===0;
+ el("next").disabled=index===samples.length-1;
+ mark();
+}
+el("next").onclick=()=>{index++;render()};
+el("prev").onclick=()=>{index--;render()};
+el("save").onclick=()=>{
+ const rows=["sha256\tstart\tend\ttriad",...samples.map(r=>[r.sha256,r.start,r.end,answers[id(r)]||""].join("\t"))];
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/tab-separated-values"}));
+ a.download="revision-chordleaf.tsv";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+if(samples.length)render();
+else el("status").textContent="Genera la página con review-passages.py.";
+</script>
+</html>

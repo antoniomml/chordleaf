@@ -16,7 +16,7 @@ function dense(layer, input, output) {
 
 // Compare every root in the same relative coordinates used for training.
 // The two scores are log odds against "other root", not confidences.
-function chordOdds(local, song, active, features) {
+export function chordOdds(local, song, active, features) {
   const input = new Float64Array(24),
     hidden = new Float64Array(32),
     logits = new Float64Array(3);

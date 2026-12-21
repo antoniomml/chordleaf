@@ -7,6 +7,7 @@ import {
   correctAudioChord,
   saveReview,
   reviewChoices,
+  reviewVariants,
 } from "../src/audio-review.js";
 import { chordChoices } from "../src/browser-audio/chord-choices.js";
 
@@ -124,4 +125,31 @@ test("alternative triads come from the right time span, excluding silence and th
     [["Cm"], ["Cadd9", "G"]],
   );
   assert.equal(current[0].alternatives, undefined);
+});
+
+test("manual bass and suspension choices retain spelling and skip duplicates", () => {
+  assert.deepEqual(reviewVariants("C", ["Csus4"]), ["C/E", "C/G", "Csus2"]);
+  assert.deepEqual(reviewVariants("G7/B", ["G7/D"]), [
+    "G7/F",
+    "Gsus2",
+    "Gsus4",
+    "G7sus4",
+  ]);
+  assert.deepEqual(reviewVariants("Bbm7", ["Bbm7/C#"]), [
+    "Bbm7/F",
+    "Bbm7/Ab",
+    "Bbsus2",
+    "Bbsus4",
+  ]);
+  assert.deepEqual(reviewVariants("Dsus4", []), [
+    "Dsus4/G",
+    "Dsus4/A",
+    "Dsus2",
+  ]);
+  assert.deepEqual(reviewVariants("F#maj7", []).slice(0, 3), [
+    "F#maj7/A#",
+    "F#maj7/C#",
+    "F#maj7/E#",
+  ]);
+  assert.deepEqual(reviewVariants("N", []), []);
 });

@@ -178,3 +178,55 @@ export function refineWave(events, track, delta) {
     return event;
   });
 }
+
+// A long "no chord" span can also mean the primary detector lost the
+// accompaniment. Require repeated changes with evidence for all three notes.
+// Keep the original boundaries and leave unsupported portions unlabelled.
+export function recoverChordGaps(events, chroma, delta, sharedTrack) {
+  // Do not attempt to harmonize speech before or after a performance.
+  const gap = (e, i) =>
+    i > 0 && i < events.length - 1 && e.label === "N" && e.end - e.start >= 12;
+  if (!events.some(gap) || !events.some((e) => e.label !== "N")) return events;
+  const track = sharedTrack ?? waveTrack(chroma);
+  const frame = stride * delta;
+  const candidates = waveEvents(track, delta, events.at(-1).end).filter((e) => {
+    if (e.label === "N" || e.end - e.start < 0.65) return false;
+    const a = Math.ceil(e.start / frame),
+      b = Math.min(track.path.length, Math.ceil(e.end / frame));
+    let support = 0;
+    for (let i = a; i < b; i++) {
+      const k = track.path[i];
+      if (k < 0) continue;
+      const pitch = (d) => track.pitches[i * 12 + ((k + d) % 12)];
+      support += Math.min(pitch(0), pitch(k >= 12 ? 3 : 4), pitch(7));
+    }
+    return support >= 0.25 * (b - a);
+  });
+  return events.flatMap((e, index) => {
+    if (!gap(e, index)) return [e];
+    const local = candidates.filter(
+      (c) => c.start >= e.start && c.end <= e.end,
+    );
+    const result = [];
+    let cursor = e.start;
+    for (const c of local) {
+      const counts = new Map();
+      for (const other of local) {
+        if (Math.abs(c.start - other.start) > 10) continue;
+        counts.set(other.label, (counts.get(other.label) || 0) + 1);
+      }
+      const repeated = [...counts.values()].filter((n) => n >= 2);
+      if (
+        counts.get(c.label) < 2 ||
+        repeated.length < 2 ||
+        repeated.reduce((a, b) => a + b, 0) < 5
+      )
+        continue;
+      if (c.start > cursor) result.push({ ...e, start: cursor, end: c.start });
+      result.push({ ...c, review: true, recovered: true });
+      cursor = c.end;
+    }
+    if (cursor < e.end) result.push({ ...e, start: cursor });
+    return result;
+  });
+}
