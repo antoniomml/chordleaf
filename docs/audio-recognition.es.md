@@ -8,9 +8,11 @@ Revisión de la beta del 19 de diciembre de 2026. La referencia anterior es `5c7
 
 [Banco de pasajes anotados y fusión de detectores](audio-fusion.es.md)
 
+[Comparación de las versiones 1.7 y 1.8](audio-release.es.md)
+
 ## Primera importación en la web
 
-En **Nueva canción → Importar audio**, pulsa **Descargar y continuar**. Se indica cuánto falta por guardar en este navegador. El modo equilibrado usa Whisper Small en ordenador y Whisper Base en móvil. Ambos utilizan el mismo detector de acordes. Si sabes en qué idioma está cantada la canción, selecciónalo antes de analizar.
+En **Nueva canción → Importar audio**, elige **Solo acordes** o **Letra y acordes** y pulsa **Descargar y continuar**. Se indica cuánto falta por guardar en este navegador. El modo equilibrado usa Whisper Base para la letra en móvil y ordenador. Puedes elegir Small desde los ajustes avanzados. Los dos modos de importación utilizan el mismo detector de acordes. Si sabes en qué idioma está cantada la canción, selecciónalo antes de analizar.
 
 La separación se reserva para los casos en que la voz tapa el acompañamiento. En **Ajustes avanzados** puedes probar Spleeter o, en ordenador, HTDemucs. Este último dio mejor resultado en el ensayo de guitarras con voz, pero puede tardar más que la propia grabación. Si ya preparaste el navegador, abre **Modelos y ajustes → Volver al modo equilibrado** para restaurar la selección.
 
@@ -21,7 +23,7 @@ Cuando el detector principal deja un hueco interior de al menos doce segundos, C
 En el editor, abre **Revisar acordes** o pulsa un acorde en la vista previa con la edición de la hoja desactivada. La revisión empieza por la primera duda si hay alguna. Las flechas recorren todos los acordes, incluidos los que el detector considera seguros.
 
 1. Pulsa **Escuchar** para oír el tramo de la grabación original. Activa **En bucle** para repetirlo mientras pruebas el acorde en la guitarra.
-2. Pulsa una alternativa o escribe el acorde. Las propuestas combinan opciones del análisis web y variantes musicales habituales. En guitarra simplificada también puedes recuperar el acorde original. Si se agruparon varios acordes seguidos, el cambio afecta al tramo agrupado.
+2. Pulsa una alternativa o escribe el acorde. En **Inversiones y suspendidos** puedes elegir otro bajo del acorde o probar sus2 y sus4. Son atajos manuales que no indican qué nota sonó. Las propuestas combinan opciones del análisis web y variantes musicales habituales. En guitarra simplificada también puedes recuperar el acorde original. Si se agruparon varios acordes seguidos, el cambio afecta al tramo agrupado.
 3. Pulsa **Confirmar** si ya sonaba bien o **Aplicar** para cambiarlo. Por defecto solo cambia esa aparición. La casilla de repeticiones indica cuántas apariciones vinculadas coinciden exactamente. Por ejemplo, sustituir G deja intactos G7 y G/B. **Deshacer** revierte el cambio completo.
 4. Si el acorde es correcto pero cae en otra sílaba, pulsa **Ajustar posición** para moverlo en la hoja. Esto conserva el tiempo de escucha.
 

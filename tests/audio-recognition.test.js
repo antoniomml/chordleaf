@@ -173,3 +173,24 @@ test("quality adjustments require sustained spectral evidence, retain bass and f
   assert.equal(apply(Array(40).fill("Cm")).label, "Cm");
   assert.equal(apply(Array(40).fill("C/E")).label, "C/E");
 });
+
+test("chord path keeps the sign bit, adjacent words and final partial word distinct", () => {
+  const states = [31, 32, 63, 64, 127, 128, 255, 256, 300, 0];
+  const sequence = states.map((i) => manifest.dictionary[i].label);
+  const input = sequence.flatMap((label) => Array(25).fill(label));
+  const events = decode(input);
+  assert.deepEqual(
+    events.map((e) => e.label),
+    sequence,
+  );
+  for (const [i, e] of events.entries()) {
+    assert.equal(
+      Math.round((e.start * manifest.sampleRate) / manifest.hop),
+      i * 25,
+    );
+    assert.equal(
+      Math.round((e.end * manifest.sampleRate) / manifest.hop),
+      (i + 1) * 25,
+    );
+  }
+});

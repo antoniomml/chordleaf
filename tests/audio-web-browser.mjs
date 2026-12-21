@@ -95,12 +95,19 @@ try {
     );
   }
   await checkAccessibility("simple audio setup");
+  const downloadSize = () => page.locator("#browser-total").innerText();
+  const full = await downloadSize();
+  await page.locator("#browser-only-chords").check();
+  assert.ok(await page.locator("#browser-model-chords").isChecked());
+  assert.notEqual(await downloadSize(), full);
+  await page.locator("#browser-with-lyrics").check();
+  assert.equal(await downloadSize(), full);
   assert.equal(await page.locator("#browser-model-whisper").isVisible(), false);
   assert.match(await page.locator("#browser-total").innerText(), /MB/);
   await page.locator("#browser-mode").click();
-  await page.locator("#browser-model-whisper").check();
+  await page.locator("#browser-model-whisper-small").check();
   await page.locator("#browser-mode").click();
-  assert.ok(await page.locator("#browser-model-whisper-small").isChecked());
+  assert.ok(await page.locator("#browser-model-whisper").isChecked());
   await page.locator("#browser-mode").click();
   assert.equal(await page.locator("#browser-separation").isDisabled(), true);
   assert.match(

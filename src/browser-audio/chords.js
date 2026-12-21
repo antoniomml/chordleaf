@@ -1,5 +1,5 @@
 import { secondListen } from "./second-listen.js";
-import { recoverChordGaps } from "./wave.js";
+import { recoverChordGaps, waveTrack } from "./wave.js";
 import { chordChoices } from "./chord-choices.js";
 import weights from "./partials.json" with { type: "json" };
 import * as ort from "onnxruntime-web/webgpu";
@@ -86,11 +86,17 @@ export async function recognizeBrowserChords(
     progress("Analizando acordes…", 0.1 + (0.9 * (model + 1)) / 5);
   }
   features.dispose();
+  // One analysis per recording, shared only within this import.
+  const track = waveTrack(chroma);
   const events = decodeChordProbabilities(
     probabilities,
     manifest,
     duration,
     chroma,
+    undefined,
+    undefined,
+    undefined,
+    track,
   );
   const refined = refinePartials(
     events,
@@ -104,8 +110,15 @@ export async function recognizeBrowserChords(
     manifest.hop / manifest.sampleRate,
   );
   return recoverChordGaps(
-    secondListen(audio, annotated, chroma, manifest.hop / manifest.sampleRate),
+    secondListen(
+      audio,
+      annotated,
+      chroma,
+      manifest.hop / manifest.sampleRate,
+      track,
+    ),
     chroma,
     manifest.hop / manifest.sampleRate,
+    track,
   );
 }

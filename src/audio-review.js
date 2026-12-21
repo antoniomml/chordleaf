@@ -1,4 +1,5 @@
-import { chordRE, normalizeChord } from "./music.js";
+import { chordInversions } from "./harmony.js";
+import { chordRE, normalizeChord, pc } from "./music.js";
 import { assertTextLength } from "./song-state.js";
 
 // Keep timing and the original File out of the serializable song object.
@@ -81,6 +82,24 @@ export function reviewChoices(entry, entries) {
   ]
     .filter((c) => c && c !== entry.label && chordRE.test(c))
     .slice(0, 5);
+}
+
+// Separate manual shortcuts from the recognizer's ranked alternatives.
+export function reviewVariants(label, choices) {
+  const normalized = normalizeChord(label);
+  const match = /^([A-G][#b]?)([^/]*)(?:\/[A-G][#b]?)?$/.exec(normalized);
+  if (!match) return [];
+  const [, root, quality] = match;
+  const key = (value) => {
+    const [chord, bass] = normalizeChord(value).split("/");
+    return chord + "/" + pc(bass || chord);
+  };
+  const existing = new Set([label, ...choices].map(key));
+  const options = [...chordInversions(label), root + "sus2", root + "sus4"];
+  if (quality === "7") options.push(root + "7sus4");
+  return options.filter(
+    (value) => chordRE.test(value) && !existing.has(key(value)),
+  );
 }
 
 export function correctAudioChord(state, index, input, all) {

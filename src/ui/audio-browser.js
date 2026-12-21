@@ -37,10 +37,14 @@ export function setupBrowserModels(refresh, busyChanged) {
   dialog.innerHTML = t`<button type="button" id="browser-model-close" class="dialog-close" aria-label="Cerrar">×</button>
     <h2 id="browser-model-heading">Modelos de audio</h2>
     <section id="browser-simple">
-      <strong>Letra y acordes</strong>
+      <fieldset id="browser-output">
+        <legend>¿Qué quieres obtener?</legend>
+        <label><input id="browser-with-lyrics" name="browser-output" type="radio" checked />Letra y acordes</label>
+        <label><input id="browser-only-chords" name="browser-output" type="radio" />Solo acordes</label>
+      </fieldset>
       <p>Analizamos la grabación original en tu dispositivo. Tu audio se queda aquí.</p>
       <p id="browser-summary"></p>
-      <strong id="browser-total"></strong>
+      <strong id="browser-total" aria-live="polite"></strong>
       <small>Los archivos se guardan en este navegador para próximas canciones.</small>
     </section>
     <button type="button" id="browser-mode">Ajustes avanzados</button>
@@ -104,7 +108,8 @@ export function setupBrowserModels(refresh, busyChanged) {
   });
   const installed = (bundle) =>
     bundle === "chords" ? ready.neural : ready.modelDownloads?.[bundle];
-  const balanced = () => (hardware?.mobile ? "whisper" : "whisper-small");
+  // Keep the initial download and CPU cost low on every device.
+  const balanced = () => "whisper";
   let advanced = false;
   function setMode(value) {
     advanced = value;
@@ -121,18 +126,31 @@ export function setupBrowserModels(refresh, busyChanged) {
     );
     render();
   }
+  $("browser-only-chords").onchange = $("browser-with-lyrics").onchange =
+    () => {
+      selected = $("browser-only-chords").checked ? "chords" : balanced();
+      render();
+    };
   $("browser-mode").onclick = () => setMode(!advanced);
   function render() {
     const busy = Boolean(controller) || analyzing || checking;
     $("browser-mode").disabled = busy;
+    const chordsOnly = selected === "chords";
+    $("browser-only-chords").checked = chordsOnly;
+    $("browser-with-lyrics").checked = !chordsOnly;
+    $("browser-only-chords").disabled = $("browser-with-lyrics").disabled =
+      busy;
+    const simpleBundle = chordsOnly ? "chords" : balanced();
     const bytes =
-      ready.missingBytes?.[balanced()] ??
-      bundleBytes(balanced()) + bundleRuntimeBytes(balanced());
-    $("browser-summary").textContent =
-      whisperModels[balanced()].name +
-      t(
-        " transcribe la letra. LV-Chordia y Chordleaf Wave detectan los acordes juntos.",
-      );
+      ready.missingBytes?.[simpleBundle] ??
+      bundleBytes(simpleBundle) + bundleRuntimeBytes(simpleBundle);
+    $("browser-summary").textContent = chordsOnly
+      ? t(
+          "Se omite la transcripción de la letra. El detector de acordes es el mismo.",
+        )
+      : t(
+          "También se transcribirá la letra. Podrás corregirla junto con los acordes.",
+        );
     $("browser-total").textContent = bytes
       ? t(
           ready.hasChordFiles

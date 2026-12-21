@@ -108,7 +108,7 @@ if __name__=="__main__":
             totals["benchmark"]["ms"]+=net["prepare"]+net["times"][0]
             if key in ("test","extra","external"):
                 totals["real"].update(result)
-    
+
     print("group tracks frames | base neural balanced guard guardBalanced | same including bass")
     for key,c in totals.items():
         if c["n"]:

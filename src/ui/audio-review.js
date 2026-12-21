@@ -4,6 +4,7 @@ import {
   audioReview,
   correctAudioChord,
   reviewChoices,
+  reviewVariants,
   saveReview,
 } from "../audio-review.js";
 
@@ -176,18 +177,22 @@ export function setupAudioReview({
       raw.slice(end, end + 30) + (raw.length > end + 30 ? "…" : ""),
     );
     input.value = current.label;
-    el("options").replaceChildren(
-      ...reviewChoices(current, entries).map((label) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = label;
-        button.onclick = () => {
-          input.value = label;
-          action();
-        };
-        return button;
-      }),
-    );
+    function option(label) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.onclick = () => {
+        input.value = label;
+        action();
+      };
+      return button;
+    }
+    const choices = reviewChoices(current, entries);
+    el("options").replaceChildren(...choices.map(option));
+    const variants = reviewVariants(current.label, choices);
+    el("more").open = false;
+    el("more").hidden = !variants.length;
+    el("variants").replaceChildren(...variants.map(option));
     const count = entries.filter((e) => e.label === current.label).length;
     all.checked = false;
     el("repeat").hidden = count < 2;

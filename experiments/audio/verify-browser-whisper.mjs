@@ -190,6 +190,7 @@ try {
       true,
       "Selected audio dialog fits a 720px laptop viewport",
     );
+    const start = performance.now();
     await page.locator("#audio-analyze").click();
     await page.locator("#audio-progress-view").waitFor({ state: "visible" });
     assert.equal(
@@ -220,6 +221,8 @@ try {
       console.log("Progress:", await page.evaluate(() => window.voiceProgress));
       throw error;
     }
+    const elapsed = (performance.now() - start) / 1000;
+    console.log("File to editor (s), excluding setup:", elapsed.toFixed(3));
     const result = await page.evaluate(() => window.voiceResults.at(-1));
     if (
       !process.env.CHORDLEAF_VOICE_LANGUAGE ||

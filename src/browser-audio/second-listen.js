@@ -7,8 +7,8 @@ import { NOTES } from "../music.js";
 const parse = /^([A-G][b#]?)(m?)(maj7|7|9|6|add9|5)?$/;
 // Recheck the sustain, avoiding note attacks and changes at either edge.
 // Use only the signal and predictions, never reference annotations.
-export function listenFeatures(audio, events, chroma, delta) {
-  const { path } = waveTrack(chroma);
+export function listenFeatures(audio, events, chroma, delta, track) {
+  const { path } = track ?? waveTrack(chroma);
   const seen = new Map();
   let extended = 0,
     sounding = 0;
@@ -155,13 +155,13 @@ export function chooseSecond(event, candidates) {
   };
 }
 
-export function secondListen(audio, events, chroma, delta) {
+export function secondListen(audio, events, chroma, delta, track) {
   if (
     !events.some(
       (e) => e.review && parse.test(e.label) && e.end - e.start >= 0.65,
     )
   )
     return events;
-  const features = listenFeatures(audio, events, chroma, delta);
+  const features = listenFeatures(audio, events, chroma, delta, track);
   return events.map((e, i) => chooseSecond(e, features[i]));
 }

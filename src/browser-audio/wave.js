@@ -182,12 +182,12 @@ export function refineWave(events, track, delta) {
 // A long "no chord" span can also mean the primary detector lost the
 // accompaniment. Require repeated changes with evidence for all three notes.
 // Keep the original boundaries and leave unsupported portions unlabelled.
-export function recoverChordGaps(events, chroma, delta) {
+export function recoverChordGaps(events, chroma, delta, sharedTrack) {
   // Do not attempt to harmonize speech before or after a performance.
   const gap = (e, i) =>
     i > 0 && i < events.length - 1 && e.label === "N" && e.end - e.start >= 12;
   if (!events.some(gap) || !events.some((e) => e.label !== "N")) return events;
-  const track = waveTrack(chroma);
+  const track = sharedTrack ?? waveTrack(chroma);
   const frame = stride * delta;
   const candidates = waveEvents(track, delta, events.at(-1).end).filter((e) => {
     if (e.label === "N" || e.end - e.start < 0.65) return false;

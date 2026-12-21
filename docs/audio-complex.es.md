@@ -1,5 +1,7 @@
 # Acordes complejos y calibración local
 
+[Continuación con inversiones, suspendidos y análisis de regresiones](audio-voicing.es.md)
+
 Los cuatro juegos de pesos están en `experiments/audio/models/complex`. El editor sigue usando su detector híbrido, la segunda escucha y la recuperación de huecos. Los experimentos de progresiones, fusión y acordes complejos quedan fuera de la aplicación publicada.
 
 ## Banco y medidas

@@ -37,7 +37,7 @@ function choose(scores, threshold, fallback) {
 
 // Experimental analysis only. Results are aligned with the input events.
 // The editor continues to use its original labels.
-export function classify(events, chroma, heads, model) {
+export function classify(events, chroma, heads, model, conservative = false) {
   const { masks, lookup, layers } = model;
   const K = masks.length;
   const delta = 512 / 22050;
@@ -50,7 +50,9 @@ export function classify(events, chroma, heads, model) {
     const [name, quality] = base.split(":");
     const root = NOTES.indexOf(name),
       bass = intervals.indexOf(slash);
-    const mask = /^[A-G][#b]?5$/.test(e.label) ? 129 : lookup[quality];
+    const mask = /^[A-G][#b]?5$/.test(e.label)
+      ? 129
+      : (lookup[quality] ?? masks[model.qualities?.indexOf(quality)]);
     if (root < 0 || bass < 0 || !mask)
       throw Error("Unknown chord " + e.rawLabel);
     freq.set(e.label, (freq.get(e.label) || 0) + 1);
@@ -90,20 +92,30 @@ export function classify(events, chroma, heads, model) {
     }
     const means = [],
       quantiles = [];
+    const v = new Float32Array(Math.min(b, chroma.length / 12) - a);
     for (let j = 0; j < 12; j++) {
-      const v = [];
-      for (let f = a; f < Math.min(b, chroma.length / 12); f++)
-        v.push(chroma[12 * f + ((j + root) % 12)]);
-      means.push(v.reduce((s, n) => s + n, 0) / v.length);
-      v.sort((a, b) => a - b);
+      let sum = 0;
+      const pitch = (j + root) % 12;
+      for (let k = 0; k < v.length; k++) {
+        v[k] = chroma[12 * (a + k) + pitch];
+        sum += v[k];
+      }
+      means.push(sum / v.length);
+      v.sort();
       const pos = 0.2 * (v.length - 1),
         lo = Math.floor(pos);
       quantiles.push(v[lo] + (pos - lo) * (v[Math.ceil(pos)] - v[lo]));
     }
     x.push(...means, ...quantiles);
     const scores = predict(layers, x);
-    const q = choose(scores.slice(0, K + 1), 0.6, K);
+    const q = choose(scores.slice(0, K + 1), conservative ? 0.8 : 0.6, K);
     const d = choose(scores.slice(K + 1), 0.7, bass);
+    if (conservative) {
+      if (bass || e.secondListen || masks.slice(5, 9).includes(mask))
+        return [[a, root, mask, bass]];
+      const quality = masks[q] ?? mask;
+      return [[a, root, quality, quality & (1 << d) ? d : bass]];
+    }
     return [[a, root, masks[q] ?? mask, d]];
   });
 }

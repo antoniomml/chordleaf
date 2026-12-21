@@ -20,7 +20,11 @@ export function decodeChordProbabilities(
     throw new Error("Invalid chord frames");
   const states = manifest.dictionary,
     count = states.length;
-  const back = new Int16Array(frames * count);
+  // Every switch has the same penalty. A predecessor is either this state
+  // or the previous frame's winner. Store one bit per state and one winner.
+  const stride = Math.ceil(count / 32);
+  const stays = new Uint32Array(frames * stride);
+  const previousBest = new Int16Array(frames);
   // Many dictionary entries share the same bass, triad and extensions.
   // Compute one logarithm per category, not six per candidate chord.
   const offsets = [0];
@@ -48,13 +52,21 @@ export function decodeChordProbabilities(
     }
     // A clip may start mid-chord. Allow every state at the first frame.
     const transition = scores[bestState] - manifest.transitionPenalty;
+    previousBest[frame] = bestState;
+    const offset = frame * stride;
     let nextBest = 0;
     for (let state = 0; state < count; state++) {
       const stay = scores[state] > transition;
-      back[frame * count + state] = stay ? state : bestState;
+      if (stay) stays[offset + (state >>> 5)] |= 1 << (state & 31);
       const ix = indices[state];
-      let total = 0;
-      for (let j = 0; j < 6; j++) total += logs[ix[j]];
+      // The six heads are fixed. Preserve the order of addition for ties.
+      const total =
+        logs[ix[0]] +
+        logs[ix[1]] +
+        logs[ix[2]] +
+        logs[ix[3]] +
+        logs[ix[4]] +
+        logs[ix[5]];
       next[state] = (stay ? scores[state] : transition) + total;
       if (next[state] > next[nextBest]) nextBest = state;
     }
@@ -63,8 +75,12 @@ export function decodeChordProbabilities(
   }
   const decoded = new Int16Array(frames);
   decoded[frames - 1] = bestState;
-  for (let frame = frames - 2; frame >= 0; frame--)
-    decoded[frame] = back[(frame + 1) * count + decoded[frame + 1]];
+  for (let frame = frames - 1; frame > 0; frame--) {
+    const state = decoded[frame];
+    const bits = stays[frame * stride + (state >>> 5)];
+    decoded[frame - 1] =
+      bits & (1 << (state & 31)) ? state : previousBest[frame];
+  }
   const delta = manifest.hop / manifest.sampleRate,
     result = [];
   let first = 0;
@@ -111,6 +127,6 @@ export function decodeChordProbabilities(
     ];
   });
   return wave && chroma && chords.length
-    ? refineWave(chords, waveTrack(chroma), delta)
+    ? refineWave(chords, wave.path ? wave : waveTrack(chroma), delta)
     : chords;
 }

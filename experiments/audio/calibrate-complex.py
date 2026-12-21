@@ -6,6 +6,7 @@ import runpy
 import sys
 
 import numpy as np
+from calibrate_groups import composition
 from sklearn.model_selection import GroupKFold
 import torch
 from torch import nn
@@ -16,15 +17,6 @@ from complex_bank import MASKS, QUALITIES, parse
 step=512/22050
 K=len(MASKS)
 ORIGINAL={"test","extra","development","external","test-aam","train-aam","test-control"}
-
-
-def composition(row):
-    name=Path(row["signal"]).name
-    if row["group"]=="external":
-        return name.rsplit("_",1)[0]
-    if name.isdigit():
-        return "aam"+name
-    return name.split("_")[1].split("-")[0]
 
 
 def extract(row,net,tools):

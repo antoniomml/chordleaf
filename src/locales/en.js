@@ -5,8 +5,14 @@ export default {
   "Preparar el audio": "Set up audio",
   "Analizamos la grabación original en tu dispositivo. Tu audio se queda aquí.":
     "We analyze the original recording on your device. Your audio stays here.",
-  " transcribe la letra. LV-Chordia y Chordleaf Wave detectan los acordes juntos.":
-    " transcribes the lyrics. LV-Chordia and Chordleaf Wave detect chords together.",
+  "¿Qué quieres obtener?": "What would you like?",
+  "Solo acordes": "Chords only",
+  "Se omite la transcripción de la letra. El detector de acordes es el mismo.":
+    "Skip lyrics transcription and use the same chord detector.",
+  "También se transcribirá la letra. Podrás corregirla junto con los acordes.":
+    "Lyrics will also be transcribed. You can edit both the lyrics and the chords.",
+  "Inversiones y suspendidos": "Inversions and suspended chords",
+  "Cambios manuales": "Manual changes",
   "Ajustes avanzados": "Advanced settings",
   "Volver al modo equilibrado": "Use balanced mode",
   "Descarga inicial · ": "Initial download \u00b7 ",
