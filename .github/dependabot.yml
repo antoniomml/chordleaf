@@ -26,7 +26,7 @@ updates:
     ignore:
       # faster-whisper 1.2.1 requires tokenizers <1
       - dependency-name: tokenizers
-        versions: ["1.0.0"]
+        versions: [">=1.0"]
       # sympy 1.14.0 requires mpmath <1.4
       - dependency-name: mpmath
-        versions: ["1.4.1"]
+        versions: [">=1.4"]
