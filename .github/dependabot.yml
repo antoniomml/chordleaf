@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Resolve compatible updates against the same pnpm lockfile.
+    groups:
+      npm-compatible:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -18,3 +22,11 @@ updates:
       python-audio:
         patterns:
           - "*"
+    # Lockfiles also pin transitive packages. Revisit when their parents allow it.
+    ignore:
+      # faster-whisper 1.2.1 requires tokenizers <1
+      - dependency-name: tokenizers
+        versions: ["1.0.0"]
+      # sympy 1.14.0 requires mpmath <1.4
+      - dependency-name: mpmath
+        versions: ["1.4.1"]

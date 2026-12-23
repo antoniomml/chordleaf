@@ -4,7 +4,7 @@
 
 ## Set up the environment
 
-Use **Node.js 24 LTS** and **pnpm 12.5.1**, pinned in `package.json`. Follow the [official pnpm installation guide](https://pnpm.io/installation). `pnpm-lock.yaml` is the project's only dependency lockfile.
+Use **Node.js 24 LTS** and **pnpm 12.30.1**, pinned in `package.json`. Follow the [official pnpm installation guide](https://pnpm.io/installation). `pnpm-lock.yaml` is the project's only dependency lockfile.
 
 ```sh
 git clone https://github.com/antoniomml/chordleaf.git
