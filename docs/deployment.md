@@ -14,13 +14,13 @@ The original code is licensed under MIT. Keep the font and chord-data licenses i
 
 Connect your GitHub repository in Vercel and import it as a **Vite** project. Keep the repository root as the project directory. `vercel.json` configures:
 
-| Setting                   | Value                                             |
-| ------------------------- | ------------------------------------------------- |
-| Install                   | `npx --yes pnpm@12.5.1 install --frozen-lockfile` |
-| Build                     | `npx --yes pnpm@12.5.1 build`                     |
-| Output                    | `dist`                                            |
-| Function                  | `api/import-web.js`                               |
-| Function maximum duration | 25 seconds                                        |
+| Setting                   | Value                                              |
+| ------------------------- | -------------------------------------------------- |
+| Install                   | `npx --yes pnpm@12.30.1 install --frozen-lockfile` |
+| Build                     | `npx --yes pnpm@12.30.1 build`                     |
+| Output                    | `dist`                                             |
+| Function                  | `api/import-web.js`                                |
+| Function maximum duration | 25 seconds                                         |
 
 The explicit pnpm invocation avoids relying on Vercel's globally installed pnpm version. Vercel serves the compiled assets and discovers the function in `api/`; it does **not** use `pnpm start` or the Vite development server. Node.js 24 LTS is pinned in package.json, .node-version and CI. Confirm the build runtime in the deployment log.
 
