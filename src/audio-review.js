@@ -1,4 +1,4 @@
-import { chordInversions } from "./harmony.js";
+import { chordInversions, hasChordInterval } from "./harmony.js";
 import { chordRE, normalizeChord, pc } from "./music.js";
 import { assertTextLength } from "./song-state.js";
 
@@ -84,22 +84,62 @@ export function reviewChoices(entry, entries) {
     .slice(0, 5);
 }
 
+function choiceKey(value) {
+  const [chord, bass] = normalizeChord(value).split("/");
+  return chord + "/" + pc(bass || chord);
+}
+
 // Separate manual shortcuts from the recognizer's ranked alternatives.
 export function reviewVariants(label, choices) {
   const normalized = normalizeChord(label);
   const match = /^([A-G][#b]?)([^/]*)(?:\/[A-G][#b]?)?$/.exec(normalized);
   if (!match) return [];
   const [, root, quality] = match;
-  const key = (value) => {
-    const [chord, bass] = normalizeChord(value).split("/");
-    return chord + "/" + pc(bass || chord);
-  };
-  const existing = new Set([label, ...choices].map(key));
+  const existing = new Set([label, ...choices].map(choiceKey));
   const options = [...chordInversions(label), root + "sus2", root + "sus4"];
   if (quality === "7") options.push(root + "7sus4");
   return options.filter(
-    (value) => chordRE.test(value) && !existing.has(key(value)),
+    (value) => chordRE.test(value) && !existing.has(choiceKey(value)),
   );
+}
+
+// Manual comparisons only. Keep the written bass when changing the
+// upper notes. Never reinterpret a discarded tone as a pedal by default.
+const relatedQualities = new Map([
+  ["", ["add9", "7", "maj7", "sus2", "sus4"]],
+  ["m", ["madd9", "m7", "sus2", "sus4"]],
+  ["add9", ["", "sus2", "9", "maj9"]],
+  ["madd9", ["m", "sus2", "m9"]],
+  ["7", ["9", "", "7sus4"]],
+  ["m7", ["m9", "m"]],
+  ["maj7", ["maj9", ""]],
+  ["9", ["7", "add9", "7sus4"]],
+  ["m9", ["m7", "madd9"]],
+  ["maj9", ["maj7", "add9"]],
+  ["sus2", ["add9", "madd9", "", "m"]],
+  ["sus4", ["", "m", "7sus4"]],
+  ["7sus4", ["7", "sus4", "9sus4"]],
+  ["9sus4", ["7sus4", "9"]],
+]);
+
+export function reviewSameBass(label, shown) {
+  const match = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(
+    normalizeChord(label),
+  );
+  if (!match) return [];
+  const [, root, quality, bass] = match;
+  const existing = new Set([label, ...shown].map(choiceKey));
+  const result = [];
+  for (const suffix of relatedQualities.get(quality) ?? []) {
+    let value = root + suffix;
+    if (bass && pc(bass) !== pc(root)) {
+      if (!hasChordInterval(suffix, (pc(bass) + 12 - pc(root)) % 12)) continue;
+      value += "/" + bass;
+    }
+    if (chordRE.test(value) && !existing.has(choiceKey(value)))
+      result.push(value);
+  }
+  return result;
 }
 
 export function correctAudioChord(state, index, input, all) {

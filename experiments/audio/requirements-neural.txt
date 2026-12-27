@@ -4,4 +4,5 @@ lv-chordia==1.1.0
 audioop-lts==0.3.1; python_version >= "3.13"
 # Explicit tested versions for the research model's feature extraction and weights.
 librosa==1.1.0
-torch==2.16.0
+# LV-Chordia 1.1.0 ships pre-ZIP weights. Torch 2.16 rejects these in weights-only mode.
+torch==2.15.0

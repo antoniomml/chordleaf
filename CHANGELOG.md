@@ -1,5 +1,11 @@
 # chordleaf changelog
 
+## 1.9.0
+
+- Turn on **Focus on bass** while reviewing a recording to hear low notes more clearly. The filter only affects local playback and is off by default.
+- Compare ninths, sevenths, triads and suspended chords while keeping the same bass note. The new manual choices start with one occurrence selected. Apply the change when ready and undo it at any time during review.
+- Keep the existing automatic chord draft, ranked alternatives and audio models. No extra analysis runs during import.
+
 ## 1.8.0
 
 - Choose chords only or lyrics and chords before downloading audio models. Keep advanced options available and show the remaining download size.

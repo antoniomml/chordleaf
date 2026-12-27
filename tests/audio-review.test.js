@@ -7,6 +7,7 @@ import {
   correctAudioChord,
   saveReview,
   reviewChoices,
+  reviewSameBass,
   reviewVariants,
 } from "../src/audio-review.js";
 import { chordChoices } from "../src/browser-audio/chord-choices.js";
@@ -152,4 +153,40 @@ test("manual bass and suspension choices retain spelling and skip duplicates", (
     "F#maj7/E#",
   ]);
   assert.deepEqual(reviewVariants("N", []), []);
+});
+
+test("compare upper notes without changing the bass or removing a seventh", () => {
+  assert.deepEqual(reviewSameBass("G7/B", []), ["G9/B", "G/B"]);
+  assert.deepEqual(reviewSameBass("Dm9/F", []), ["Dm7/F", "Dmadd9/F"]);
+  assert.deepEqual(reviewSameBass("Cmaj9/B", []), ["Cmaj7/B"]);
+  assert.deepEqual(reviewSameBass("Cmadd9/Eb", ["Cm/D#"]), ["Cm9/Eb"]);
+  assert.deepEqual(reviewSameBass("Cadd9/D", []), [
+    "Csus2/D",
+    "C9/D",
+    "Cmaj9/D",
+  ]);
+  assert.deepEqual(reviewSameBass("C7sus4/F", []), ["Csus4/F", "C9sus4/F"]);
+  assert.deepEqual(reviewSameBass("Gsus4/D", []), ["G/D", "Gm/D", "G7sus4/D"]);
+  assert.deepEqual(reviewSameBass("C/E", ["C7/E", "Cmaj7/E"]), ["Cadd9/E"]);
+  assert.deepEqual(reviewSameBass("N", []), []);
+  assert.deepEqual(reviewSameBass("Cm7b5", []), []);
+});
+test("same-bass buttons do not repeat other choices", () => {
+  for (const label of [
+    "C",
+    "Am",
+    "B♭add9/D",
+    "G7/B",
+    "Fm7",
+    "Dsus2",
+    "A7sus4",
+    "Cadd9/E",
+  ]) {
+    const choices = reviewChoices({ label }, [{ label }]);
+    const variants = reviewVariants(label, choices);
+    const old = [...choices, ...variants];
+    const same = reviewSameBass(label, old);
+    assert.ok(same.length > 0);
+    for (const name of same) assert(!old.includes(name) && name !== label);
+  }
 });

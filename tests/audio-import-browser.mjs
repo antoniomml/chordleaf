@@ -4,6 +4,7 @@ const browser = await (process.env.REVIEW_WEBKIT ? webkit : chromium).launch({
   headless: true,
 });
 const url = process.env.CHORDLEAF_URL || "http://localhost:5173";
+const images = process.env.REVIEW_IMAGES ?? "artifacts";
 const fixture = {
   version: 1,
   duration: 6,
@@ -20,10 +21,16 @@ const fixture = {
 try {
   const page = await browser.newPage({
     locale: "es-ES",
+    hasTouch: true,
     serviceWorkers: "block",
     viewport: { width: 1280, height: 1000 },
   });
   await page.addInitScript(() => {
+    const makeFilter = AudioContext.prototype.createBiquadFilter;
+    AudioContext.prototype.createBiquadFilter = function () {
+      window.reviewFilter = makeFilter.call(this);
+      return window.reviewFilter;
+    };
     const OriginalAudio = window.Audio;
     window.Audio = function () {
       window.reviewAudio = new OriginalAudio();
@@ -197,7 +204,7 @@ try {
   await expect(review).toBeVisible();
   await expect(page.locator("#review-label")).toHaveText("G7/B");
   await expect(page.locator("#review-time")).toHaveText("0:02.00 – 0:02.60");
-  await review.screenshot({ path: "artifacts/review-desktop.png" });
+  await review.screenshot({ path: images + "/review-desktop.png" });
   await page.locator("#review-play").click();
   await page.waitForFunction(
     () => window.reviewAudio.currentTime >= 2 && !window.reviewAudio.paused,
@@ -208,6 +215,35 @@ try {
       () => Math.abs(window.reviewAudio.currentTime - 2.6) < 0.2,
     ),
   );
+  await page.evaluate(() => {
+    window.originalReviewAudio = window.reviewAudio;
+  });
+  assert.equal(await page.evaluate(() => !!window.reviewFilter), false);
+  await page.locator("#review-bass").check();
+  await page.locator("#review-play").click();
+  await page.waitForFunction(
+    () =>
+      window.reviewFilter?.context.state === "running" &&
+      !window.reviewAudio.paused &&
+      window.reviewAudio.currentTime >= 2,
+  );
+  const response = await page.evaluate(() => {
+    const gain = new Float32Array(2);
+    window.reviewFilter.getFrequencyResponse(
+      new Float32Array([82, 880]),
+      gain,
+      new Float32Array(2),
+    );
+    return [...gain];
+  });
+  assert.ok(response[0] > 0.8 && response[1] < 0.1, String(response));
+  await page.waitForFunction(() => window.reviewAudio.paused);
+  await expect(page.locator("#review-play-error")).toBeEmpty();
+  await page.locator("#review-bass").uncheck();
+  // Track the original player again when leaving the filtered path.
+  await page.evaluate(() => {
+    window.reviewAudio = window.originalReviewAudio;
+  });
   await page.locator("#review-loop").check();
   await page.locator("#review-play").click();
   await page.waitForTimeout(900);
@@ -220,6 +256,41 @@ try {
   await expect(page.locator("#review-label")).toHaveText("C");
   assert.ok(await page.evaluate(() => window.reviewAudio.paused));
   await page.locator("#review-pending").click();
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.locator("#review-more summary").tap();
+    const same = page
+      .locator("#review-same")
+      .getByRole("button", { name: "G9/B", exact: true });
+    await expect(same).toBeVisible();
+    assert.ok(
+      await review.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    for (const control of [
+      same,
+      page.locator("#review-bass").locator(".."),
+      page.locator("#review-more summary"),
+    ]) {
+      const box = await control.boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44);
+    }
+    await page.locator("#review-all").check();
+    await same.tap();
+    await expect(page.locator("#review-all")).not.toBeChecked();
+    await expect(page.locator("#review-input")).toHaveValue("G9/B");
+    await expect(source).toHaveValue("[Cmaj7] [G7/B] [C] [G7/B]");
+    if (width === 390)
+      await review.screenshot({ path: images + "/review-ninth.png" });
+    await page.locator("#review-apply").tap();
+    await expect(source).toHaveValue("[Cmaj7] [G9/B] [C] [G7/B]");
+    await page.locator("#review-undo").tap();
+    await expect(source).toHaveValue("[Cmaj7] [G7/B] [C] [G7/B]");
+  }
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.locator("#review-more summary").click();
   await page
     .locator("#review-variants")
@@ -251,8 +322,28 @@ try {
   await expect(source).toHaveValue("[Cmaj7] [Am9] [C] [G7/B]");
   await page.locator("#review-close").click();
   await page.waitForFunction(() => !window.reviewAudio.hasAttribute("src"));
+  await page.waitForFunction(
+    () => window.reviewFilter.context.state === "closed",
+  );
   await page.locator('#pages [data-recording="3"]').click();
   await expect(page.locator("#review-time")).toHaveText("0:04.00 – 0:06.00");
+  await expect(page.locator("#review-bass")).not.toBeChecked();
+  await page.evaluate(() => {
+    window.originalReviewAudio = window.reviewAudio;
+    const make = AudioContext.prototype.createMediaElementSource;
+    AudioContext.prototype.createMediaElementSource = function () {
+      AudioContext.prototype.createMediaElementSource = make;
+      throw new Error("Unavailable");
+    };
+  });
+  await page.locator("#review-bass").check();
+  await page.locator("#review-play").click();
+  await expect(page.locator("#review-bass")).toBeDisabled();
+  await expect(page.locator("#review-play-error")).toContainText(
+    "Filtro no disponible",
+  );
+  await page.locator("#review-play").click();
+  await page.waitForFunction(() => !window.originalReviewAudio.paused);
   await page.keyboard.press("Escape");
   mode = "ok";
   qwen = true;
@@ -287,7 +378,7 @@ try {
   await page.locator('.rail [data-mobile-view="preview"]').click();
   await page.locator("#issue-count").click();
   await expect(review).toBeVisible();
-  await review.screenshot({ path: "artifacts/review-mobile.png" });
+  await review.screenshot({ path: images + "/review-mobile.png" });
   assert.ok(await review.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await page.locator("#review-align").click();
   await expect(page.locator("#sheet-alignment-selection")).toHaveText("G7/B");
@@ -300,7 +391,7 @@ try {
     ),
   );
   await expect(page.locator("#pages .audio-uncertain")).toHaveCount(0);
-  await page.screenshot({ path: "artifacts/audio-import-mobile.png" });
+  await page.screenshot({ path: images + "/audio-import-mobile.png" });
   await page.locator("#mobile-tab-plus").click();
   await page.locator("#audio").click();
   await page.waitForFunction(
@@ -337,7 +428,7 @@ try {
   await expect(review).not.toBeVisible();
   await expect(page.locator("#pages .audio-uncertain")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.screenshot({ path: "artifacts/audio-import-desktop.png" });
+  await page.screenshot({ path: images + "/audio-import-desktop.png" });
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
     "Audio UI: unavailable, errors, cancellation, empty results, direct editor import, partial lyrics and mobile editing passed.",

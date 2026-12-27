@@ -141,6 +141,12 @@ function spell(root, interval, diatonicDegree) {
     letter + (alteration > 0 ? "#".repeat(alteration) : "b".repeat(-alteration))
   );
 }
+export function hasChordInterval(suffix, semitones) {
+  return formulas.some(
+    (f) => f.suffix === suffix && f.intervals.includes(semitones),
+  );
+}
+
 // Manual choices only. Use the same diatonic spelling as the chord finder.
 export function chordInversions(label) {
   const symbol = normalizeChord(label).split("/")[0];
