@@ -11,7 +11,11 @@ export default {
     "Skip lyrics transcription and use the same chord detector.",
   "También se transcribirá la letra. Podrás corregirla junto con los acordes.":
     "Lyrics will also be transcribed. You can edit both the lyrics and the chords.",
-  "Inversiones y suspendidos": "Inversions and suspended chords",
+  "Inversiones, novenas y suspendidos": "Inversions, ninths and suspensions",
+  "Con el mismo bajo": "Keep the bass note",
+  "Resaltar graves": "Focus on bass",
+  "Filtro no disponible. Puedes escuchar el original.":
+    "Filter unavailable. You can listen to the original.",
   "Cambios manuales": "Manual changes",
   "Ajustes avanzados": "Advanced settings",
   "Volver al modo equilibrado": "Use balanced mode",

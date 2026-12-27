@@ -5066,7 +5066,7 @@ html[data-keyboard-open]
   .review-player,
   .review-tools,
   .review-footer,
-  :is(#review-options, #review-variants) {
+  :is(#review-options, #review-variants, #review-same) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -5125,6 +5125,10 @@ html[data-keyboard-open]
     margin: 0;
   }
   .review-player {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    row-gap: 0;
     border-bottom: 1px solid var(--border);
     padding-bottom: 10px;
     flex-wrap: wrap;
@@ -5159,12 +5163,12 @@ html[data-keyboard-open]
   #review-form > :not(#review-input, label[for="review-input"]) {
     grid-column: 1/-1;
   }
-  :is(#review-options, #review-variants) {
+  :is(#review-options, #review-variants, #review-same) {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 6px;
   }
-  :is(#review-options, #review-variants) button {
+  :is(#review-options, #review-variants, #review-same) button {
     flex: 1 1 auto;
     padding-inline: 10px;
     background: #323d2f;
@@ -5174,9 +5178,12 @@ html[data-keyboard-open]
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  :is(#review-options, #review-variants) button:hover,
+  :is(#review-options, #review-variants, #review-same) button:hover,
   #review-play:hover {
     background: #465b39;
+  }
+  #review-keep-title {
+    margin: 10px 0 6px;
   }
   #review-more summary {
     cursor: pointer;
@@ -5219,7 +5226,7 @@ html[data-keyboard-open]
     }
     .review-player {
       font-size: 13px;
-      gap: 4px;
+      gap: 0 4px;
     }
     #review-play {
       padding: 0 6px;

@@ -1130,6 +1130,7 @@
     <button id="review-play"></button>
     <span id="review-time"></span>
     <label><input id="review-loop" type="checkbox" />En bucle</label>
+    <label><input id="review-bass" type="checkbox" />Resaltar graves</label>
   </div>
   <div id="review-play-error" role="status"></div>
   <form id="review-form">
@@ -1145,12 +1146,20 @@
     />
     <div id="review-options" role="group" aria-label="Alternativas"></div>
     <details id="review-more">
-      <summary>Inversiones y suspendidos</summary>
+      <summary>Inversiones, novenas y suspendidos</summary>
       <div
         id="review-variants"
         role="group"
         aria-label="Cambios manuales"
       ></div>
+      <div id="review-keep" hidden>
+        <small id="review-keep-title">Con el mismo bajo</small>
+        <div
+          id="review-same"
+          role="group"
+          aria-labelledby="review-keep-title"
+        ></div>
+      </div>
     </details>
     <label id="review-repeat"
       ><input id="review-all" type="checkbox" /><span></span

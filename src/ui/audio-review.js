@@ -4,6 +4,7 @@ import {
   audioReview,
   correctAudioChord,
   reviewChoices,
+  reviewSameBass,
   reviewVariants,
   saveReview,
 } from "../audio-review.js";
@@ -37,11 +38,15 @@ export function markUncertainChords(song, pages) {
 
 // Create one object URL for the lifetime of the dialog, even when looping.
 function player(file, el) {
-  const audio = new Audio();
+  const original = new Audio();
+  let audio = original,
+    filtered,
+    context;
   let timer,
     active = false,
     run = 0;
   const play = el("play"),
+    bass = el("bass"),
     loop = el("loop"),
     error = el("play-error");
   function stop() {
@@ -53,22 +58,56 @@ function player(file, el) {
   }
   function fail() {
     stop();
+    if (audio !== original) {
+      audio = original;
+      bass.checked = false;
+      bass.disabled = true;
+      error.textContent = t(
+        "Filtro no disponible. Puedes escuchar el original.",
+      );
+      return;
+    }
     error.textContent = t(
       "No se puede reproducir este archivo. Puedes seguir corrigiendo los acordes.",
     );
     play.disabled = true;
+    bass.disabled = true;
   }
   let url;
   play.disabled = false;
+  bass.checked = false;
+  bass.disabled = !window.AudioContext;
   loop.checked = false;
   error.textContent = "";
   try {
     url = URL.createObjectURL(file);
-    audio.onerror = fail;
+    original.onerror = () => {
+      if (audio === original) fail();
+    };
     audio.preload = "metadata";
     audio.src = url;
   } catch {
     fail();
+  }
+  // Route only a second, on-demand player through Web Audio. An unsupported
+  // filter or a suspended context must not break ordinary playback.
+  function focusBass() {
+    if (!filtered) {
+      filtered = new Audio();
+      audio = filtered;
+      context = new AudioContext();
+      const filter = context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 180;
+      filter.Q.value = -3;
+      context
+        .createMediaElementSource(filtered)
+        .connect(filter)
+        .connect(context.destination);
+      filtered.src = url;
+    }
+    audio = filtered;
+    return context.resume();
   }
   function select({ start, end }) {
     stop();
@@ -91,9 +130,10 @@ function player(file, el) {
           );
       }
       try {
+        audio = original;
+        const ready = bass.checked ? focusBass() : undefined;
         audio.currentTime = start;
-        audio
-          .play()
+        Promise.all([ready, audio.play()])
           .then(boundary)
           .catch(() => {
             if (token === run) fail();
@@ -103,15 +143,25 @@ function player(file, el) {
       }
     }
     play.onclick = () => (active ? stop() : listen());
+    bass.onchange = () => {
+      if (!active) return;
+      stop();
+      listen();
+    };
   }
   return {
     select,
     dispose() {
       stop();
       play.onclick = null;
-      audio.onerror = null;
-      audio.removeAttribute("src");
-      audio.load();
+      bass.onchange = null;
+      original.onerror = null;
+      for (const media of [original, filtered]) {
+        if (!media) continue;
+        media.removeAttribute("src");
+        media.load();
+      }
+      context?.close().catch(() => {});
       if (url) URL.revokeObjectURL(url);
     },
   };
@@ -190,9 +240,20 @@ export function setupAudioReview({
     const choices = reviewChoices(current, entries);
     el("options").replaceChildren(...choices.map(option));
     const variants = reviewVariants(current.label, choices);
+    const same = reviewSameBass(current.label, [...choices, ...variants]);
     el("more").open = false;
-    el("more").hidden = !variants.length;
+    el("more").hidden = !variants.length && !same.length;
     el("variants").replaceChildren(...variants.map(option));
+    el("keep").hidden = !same.length;
+    el("same").replaceChildren(
+      ...same.map((label) => {
+        const button = option(label);
+        button.addEventListener("click", () => {
+          all.checked = false;
+        });
+        return button;
+      }),
+    );
     const count = entries.filter((e) => e.label === current.label).length;
     all.checked = false;
     el("repeat").hidden = count < 2;
