@@ -113,6 +113,28 @@ for (const engine of [chromium, webkit]) {
     await expect(page.locator("#browser-model-whisper")).toBeChecked();
     await expect(page.locator("#browser-model-whisper-small")).toBeEnabled();
     await expect(page.locator("#browser-model-device")).toContainText("Safari");
+    // At intermediate heights the fixed chord card used to leave as little
+    // as one line for the entire list of voice models.
+    for (const [width, height] of [
+      [320, 568],
+      [568, 501],
+      [375, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const list = page.locator(".browser-model-list");
+      await list.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      const first = page.locator(".browser-chord-required");
+      await expect(first).toBeInViewport({ ratio: 0.99 });
+      const last = page.locator('[data-bundle="chords"]');
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator("#browser-model-next")).toBeInViewport({
+        ratio: 0.99,
+      });
+      assert.ok(await list.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    }
     // Safari's landscape bars leave 283px; hiding them provides 393px.
     // Every model and the footer must remain reachable in either case.
     for (const height of [283, 393]) {
@@ -153,6 +175,18 @@ for (const engine of [chromium, webkit]) {
         "Same-origin model downloads retain deployment authentication",
       );
     await page.locator("#audio-file").setInputFiles(file);
+    const options = await page.locator(".audio-song-options").boundingBox();
+    const player = await page.locator("#audio-player").boundingBox();
+    assert.ok(player.y >= options.y + options.height);
+    assert.ok(
+      player.y - options.y - options.height <= 24,
+      "inactive language help should not leave a blank panel above the player",
+    );
+    const settings = await page.locator("#audio-model-settings").boundingBox();
+    const analyze = await page.locator("#audio-analyze").boundingBox();
+    assert.equal(settings.y, analyze.y);
+    assert.equal(settings.height, analyze.height);
+    assert.ok(settings.x + settings.width < analyze.x);
     await page.locator("#audio-analyze").click();
     await expect(page.locator("#new-dialog")).not.toBeVisible({
       timeout: fullSong ? 240000 : 60000,

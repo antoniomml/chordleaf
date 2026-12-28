@@ -3593,9 +3593,13 @@ html[data-keyboard-open]
   display: none;
 }
 #audio-player {
+  display: block;
   width: 100%;
   height: 40px;
-  margin: 8px 0 4px;
+  margin: 16px 0 0;
+}
+#audio-diagnostic-options {
+  margin-top: 16px;
 }
 .audio-option {
   display: flex;
@@ -3643,11 +3647,15 @@ html[data-keyboard-open]
   display: inline-block;
 }
 #audio-analysis-actions {
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
 }
 #audio-analysis-actions #audio-analyze {
-  margin-left: auto;
+  text-wrap: balance;
+}
+#audio-model-settings[hidden] + #audio-analyze {
+  grid-column: 1 / -1;
 }
 .audio-local-badge {
   color: var(--green);
@@ -3702,6 +3710,7 @@ html[data-keyboard-open]
 .audio-drop small {
   color: #b3beb0;
   font-size: 12px;
+  text-wrap: balance;
 }
 #new-dialog #audio-file {
   position: absolute;
@@ -3730,6 +3739,7 @@ html[data-keyboard-open]
 .audio-song-options .audio-guitar-option {
   flex: 1 1 100%;
   flex-wrap: wrap;
+  row-gap: 4px;
   min-height: 32px;
   cursor: pointer;
 }
@@ -3766,6 +3776,11 @@ html[data-keyboard-open]
 #audio-language-help[data-inactive] {
   visibility: hidden;
 }
+/* Keep the action row stable when toggling lyrics, but don't reserve
+   space for a language hint when transcription isn't available. */
+#audio-upload-controls:has(#audio-lyrics:disabled) #audio-language-help {
+  display: none;
+}
 #audio-analysis-actions #audio-model-settings {
   display: flex;
   flex-direction: column;
@@ -3773,7 +3788,6 @@ html[data-keyboard-open]
   justify-content: center;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 0;
   padding: 10px 12px;
   background: transparent;
   color: #e2ead9;
@@ -4010,6 +4024,7 @@ html[data-keyboard-open]
   line-height: 1.5;
 }
 .browser-model-choices {
+  min-width: 0;
   border: 0;
   padding: 0;
   margin: 14px 0 12px;
@@ -4121,11 +4136,16 @@ html[data-keyboard-open]
 }
 .browser-model-storage {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 6px;
   font-size: 12px;
+}
+.browser-model-storage span {
+  flex: 1 1 96px;
+  overflow-wrap: anywhere;
 }
 .browser-model-storage .is-installed {
   color: var(--green);
@@ -4283,13 +4303,31 @@ html[data-keyboard-open]
 }
 #audio-browser-model-dialog {
   max-height: calc(100dvh - 32px);
-  overflow: hidden;
+  overflow-y: auto;
+}
+#browser-model-heading {
+  margin: 0 44px 16px 0;
+  line-height: 1.4;
+}
+#browser-model-status {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
 }
 #audio-browser-model-dialog[open] {
   display: flex;
   flex-direction: column;
 }
-#audio-browser-model-dialog > :not(.browser-voice-scroll) {
+#audio-browser-model-dialog > :not(.browser-model-list) {
+  flex-shrink: 0;
+}
+.browser-model-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+}
+.browser-chord-models,
+.browser-voice-heading,
+.browser-runtime-size {
   flex-shrink: 0;
 }
 .browser-voice-options,
@@ -4337,16 +4375,32 @@ html[data-keyboard-open]
   overscroll-behavior: contain;
   display: grid;
   gap: 8px;
-  padding: 2px 2px 4px;
+  padding-bottom: 4px;
+}
+@media (max-height: 760px), (max-width: 360px) {
+  /* Scroll both sections together when the pinned chord card would
+     leave too little room to read or select a voice model. */
+  .browser-model-list {
+    display: block;
+    overflow-y: auto;
+  }
+  #audio-browser-model-dialog .browser-voice-scroll {
+    overflow-y: visible;
+  }
+}
+@media (min-height: 501px) {
+  .browser-model-list {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
 }
 @media (max-height: 500px) {
   /* Fixed chord/header/footer sections can consume a short Safari viewport.
      Scroll the whole dialog so voice choices never collapse to a thin strip. */
   #audio-browser-model-dialog[open] {
     display: block;
-    overflow-y: auto;
   }
-  #audio-browser-model-dialog .browser-voice-scroll {
+  .browser-model-list {
     overflow-y: visible;
   }
 }
@@ -4551,41 +4605,46 @@ html[data-keyboard-open]
   gap: 12px;
   margin-top: 12px;
 }
-.browser-model-footer button,
-#audio-analysis-actions button {
+.browser-model-footer button {
   flex: 0 0 auto;
+  min-height: 44px;
+}
+#browser-model-stop:not([hidden]) + #browser-model-next {
+  display: none;
 }
 @media (max-width: 420px) {
   .audio-browser-model-dialog {
     padding: 20px 16px;
   }
-  #audio-analysis-actions {
-    gap: 12px;
-  }
-  #audio-analysis-actions .primary {
-    padding: 12px;
+  #audio-analysis-actions button,
+  #audio-analysis-actions #audio-model-settings {
+    padding: 8px;
     font-size: 12px;
+    min-height: 56px;
   }
-  .audio-browser-model-dialog .browser-model-note {
-    font-size: 10px;
+  .browser-model-footer .browser-model-note {
+    flex-basis: 100%;
   }
-  .browser-model-footer .primary {
+  .browser-model-footer button {
+    width: 100%;
     padding: 12px;
     font-size: 12px;
   }
 }
-
-@media (max-width: 360px) {
-  #audio-analysis-actions {
-    flex-wrap: nowrap;
+@media (max-width: 390px) {
+  .audio-language-field {
+    flex-basis: 100%;
+    justify-content: space-between;
+    padding-left: 26px;
   }
-  #audio-analysis-actions button {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 52px;
-    padding: 8px;
-    font-size: 12px;
-    line-height: 1.3;
+}
+@media (max-width: 370px) {
+  #new-dialog[data-screen="audio"] .import-heading h1 {
+    font-size: 22px;
+  }
+  .audio-guitar-option small {
+    flex-basis: 100%;
+    margin-left: 26px;
   }
 }
 
@@ -5238,17 +5297,8 @@ html[data-keyboard-open]
 }
 
 @media screen {
-  #audio-browser-model-dialog.simple[open] {
-    overflow-y: auto;
-  }
   #audio-browser-model-dialog.simple
-    :is(
-      .browser-chord-models,
-      .browser-voice-heading,
-      .browser-voice-scroll,
-      #browser-runtime-size,
-      #browser-model-note
-    ),
+    :is(.browser-model-list, #browser-model-note),
   #audio-browser-model-dialog:not(.simple) #browser-simple {
     display: none;
   }
@@ -5308,10 +5358,12 @@ html[data-keyboard-open]
   }
   #browser-mode {
     align-self: flex-start;
-    min-height: 40px;
+    min-height: 44px;
+    border-radius: 6px;
+    color: var(--green);
     font-size: 13px;
   }
-  .simple .browser-model-footer .primary {
+  .simple .browser-model-footer button {
     width: 100%;
   }
 }

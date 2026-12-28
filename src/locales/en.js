@@ -296,6 +296,7 @@ export default {
     "Stored in this browser and reused for every song. Local runtime: an additional 25 MB.",
   "✓ Ya en tu dispositivo": "✓ Already on your device",
   "Descarga · ": "Download · ",
+  Descargar: "Download",
   "Descargar y continuar": "Download and continue",
   "Se descargan una vez en este navegador y se reutilizan entre canciones. Motor local: 25 MB adicionales.":
     "Download once in this browser and reuse for every song. Local runtime: an additional 25 MB.",

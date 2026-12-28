@@ -48,6 +48,7 @@ export function setupBrowserModels(refresh, busyChanged) {
       <small>Los archivos se guardan en este navegador para próximas canciones.</small>
     </section>
     <button type="button" id="browser-mode">Ajustes avanzados</button>
+    <div class="browser-model-list">
     <fieldset class="browser-model-choices browser-chord-models"><legend>Acordes <span class="audio-section-badge">Obligatorio</span></legend>
       <div class="browser-model-card is-selected browser-chord-required">
         <label for="browser-required-chords"><input type="radio" name="browser-chord-model" value="lv-chordia" id="browser-required-chords" checked disabled aria-describedby="browser-chords-state" />
@@ -88,8 +89,9 @@ export function setupBrowserModels(refresh, busyChanged) {
        <small id="browser-demucs-warning" hidden>HTDemucs puede recuperar más acordes, pero el análisis puede durar más que la canción.</small>
        <div class="browser-model-storage"><span id="browser-separation-state"></span><button type="button" id="browser-separation-download" class="primary browser-model-download">Descargar</button><button type="button" id="browser-separation-remove" class="audio-text-button" hidden>Borrar</button></div>
     </div></div>
-    <progress id="browser-model-progress" max="1" hidden></progress><p id="browser-model-status" role="status" aria-live="polite" hidden></p>
     <p id="browser-runtime-size" class="browser-runtime-size"></p>
+    </div>
+    <progress id="browser-model-progress" max="1" hidden></progress><p id="browser-model-status" role="status" aria-live="polite" hidden></p>
     <div class="dialog-actions browser-model-footer"><p id="browser-model-note" class="browser-model-note"></p><button type="button" id="browser-model-stop" hidden>Pausar descarga</button><button type="button" id="browser-model-next" class="primary">Siguiente</button></div>`;
   document.body.append(dialog);
   const $ = (id) => dialog.querySelector("#" + id);

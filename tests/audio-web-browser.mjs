@@ -589,6 +589,10 @@ try {
     await english.locator("#browser-chords-state").textContent(),
     /Download.*13 MB/,
   );
+  assert.equal(
+    await english.locator("#browser-chords-download").textContent(),
+    "Download",
+  );
   assert.match(
     await english.locator("#browser-separator-choice").textContent(),
     /Separation model/,
